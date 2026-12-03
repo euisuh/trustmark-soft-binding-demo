@@ -25,14 +25,30 @@ def main(path):
     for r in results:
         s = r['stages']
         print(f"| {r['source']} | {r['id']} | {s['clean']['ecc_valid']} | {s['A']['classification']} | "
-              f"{s['A_then_B']['classification']} | {s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
+              f"{s['A_then_B']['classification']} | {'not run' if s['A_then_B']['c2patool_returncode'] is None else s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
     print()
     for source in sorted({r['source'] for r in results}):
         rows = [r for r in results if r['source'] == source]
         b = [int(r['stages']['A_then_B']['classification'] == 'B') for r in rows]
         m, lo, hi = bootstrap(b)
+        a = [int(r['stages']['A']['classification'] == 'A') for r in rows]
+        print(f'{source}: exact A after A {sum(a)}/{len(a)}; exact B after A then B {sum(b)}/{len(b)}')
         print(f'{source}: exact B after A then B {m:.0%} [{lo:.0%}, {hi:.0%}] (n={len(rows)}); '
               f'zero failures in n images has one-sided exact 95% upper bound {1 - 0.05 ** (1 / len(rows)):.2%}')
+
+    quality(results)
+
+
+def quality(results):
+    """Image quality vs the clean input, for results files that carry it (demo.py adds it)."""
+    for stage in ('A', 'A_then_B'):
+        for metric in ('psnr_db_vs_clean', 'lpips_alex_vs_clean'):
+            v = [r['stages'][stage].get(metric) for r in results]
+            if any(x is None for x in v):
+                continue
+            m, lo, hi = bootstrap(v)
+            print(f'{stage} {metric}: mean {m:.4f}, SD {statistics.stdev(v) if len(v) > 1 else float("nan"):.4f}, median {statistics.median(v):.4f}, '
+                  f'min {min(v):.4f}, max {max(v):.4f}, bootstrap 95% CI of mean [{lo:.4f}, {hi:.4f}] (n={len(v)})')
 
 
 if __name__ == '__main__':

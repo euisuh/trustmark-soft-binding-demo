@@ -1,0 +1,1522 @@
+[
+  {
+    "id": "13",
+    "key": "diffusiondb-13",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0008091448689810932,
+        "payload": "1101010111000110011011110000011101011001011010010111111111101",
+        "png_sha256": "40727a75587d95bd65b347f598d913057200d93e4a295dfe2400f0e150bdec26",
+        "psnr_db_vs_clean": 41.59065871465706,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0014639082364737988,
+        "payload": "0011100100100111100100100101110110001010011001110010011001010",
+        "png_sha256": "f537a7b1600ecfc2041cece48dfdb0a786f78a0b68027314e35657e0ef6fcdbc",
+        "psnr_db_vs_clean": 38.866775685988074,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "b1c643aa229c80bd066db729af3498a843220dabeeb6c229a766d283cf054d74",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "144",
+    "key": "diffusiondb-144",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0008488827734254301,
+        "payload": "1110100110100000100111101110001011001011001010010110100100000",
+        "png_sha256": "5020a840843eac873b5e95d421b623295154f1978484536d4bae4473bd9bcc50",
+        "psnr_db_vs_clean": 42.06404416619918,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0014843933749943972,
+        "payload": "0011111001110011011010011101001110010100101001001100110011011",
+        "png_sha256": "cd10a419fcc234142077926217acb75e62c05c3bf007ebd6f9e66751173b1616",
+        "psnr_db_vs_clean": 39.313970866557554,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "8da54848864c150d48b5b98922262f7cae6b4c4b05cdf3b0183e2d1e47c2aaac",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "164",
+    "key": "diffusiondb-164",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.003605612786486745,
+        "payload": "1001110100111000010001011101101011011100010110011001011100101",
+        "png_sha256": "ff399dba87a3018f94b2ac62086db2b730f67d5d7c07c3551a4e67c24bfe55dc",
+        "psnr_db_vs_clean": 49.15766196287382,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.010425800457596779,
+        "payload": "0101101001010101000111010111110000110011001010010001001010110",
+        "png_sha256": "50d42430b531a9ebe28e8bf536c029414e58ce36d1ef7dab418178cadd308980",
+        "psnr_db_vs_clean": 44.96964363910939,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "07d50c9f84d49e899b77ae297ea49dc3850badceff5638c62817187c9b498f82",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "213",
+    "key": "diffusiondb-213",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0036313498858362436,
+        "payload": "0110011111001101001100100011100110011101001000101000000000010",
+        "png_sha256": "d0640e84bd6a66e0445f9a79a9f460758b890580ade24a4fbda5708b72c8371b",
+        "psnr_db_vs_clean": 49.603464861404845,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.010518951341509819,
+        "payload": "1000101100110100001111100011101110100001100100111100000010100",
+        "png_sha256": "e1670bf1d11952b6ba2ed6bfe87d51d4bbdb6b19f3aba9e6ae016071c64400f5",
+        "psnr_db_vs_clean": 45.28738711710459,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "3b384b75fad0de08d691231f3e2fd133cef224765507a7232a5eef17763f3249",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "216",
+    "key": "diffusiondb-216",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001926557975821197,
+        "payload": "1010110101001111101111010101110000001110111110101000111110011",
+        "png_sha256": "b067864fbe10ab8c8e1aacdde7258b117eea3614b0f90fb6d9c72c4c434e5f20",
+        "psnr_db_vs_clean": 46.574385770512464,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0048502180725336075,
+        "payload": "1001010111001100110100000001111001011001000100100100000101100",
+        "png_sha256": "d0eac54e798d977bfb65bf838c6b70a2d49a019a967459e683647b4a9e1b4731",
+        "psnr_db_vs_clean": 42.46890763582746,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "6636a8d238d430e33ca81287b20a32d9b7a79ae16cb67f4be8241f7ae6717990",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "226",
+    "key": "diffusiondb-226",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0012094522826373577,
+        "payload": "1111100000000101101001011011101011110010011001101011000000001",
+        "png_sha256": "686bb1f586847ce443a0dd9ca4d6e2fc360cd6fbbddb1c980389511f1b613dac",
+        "psnr_db_vs_clean": 41.53196137725442,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0023705351632088423,
+        "payload": "1111110101010101000101001100110100110011011001000001000001000",
+        "png_sha256": "71b7bfe95231f23cc7da789a315f0647c839ac56833c88954497a0d9db5a1c42",
+        "psnr_db_vs_clean": 38.98444123309607,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "9a3b392daeed4cad468b4d9d24a9bdcb217d6adada682fbd44f10becdf0c7022",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "250",
+    "key": "diffusiondb-250",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.003645932534709573,
+        "payload": "0100011111100111110000110000101001010111110110111001000010100",
+        "png_sha256": "a16e1168ddd0e29a2ae986bcd80d99d145f70091adb55094cdc39140d62d9aed",
+        "psnr_db_vs_clean": 50.17918140173759,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.012456078082323074,
+        "payload": "0110101011001010001010110011000010011000000101001000011101010",
+        "png_sha256": "e0732a559bb90b7d86d98f8a6bcb2cf6bc132266956690810a582ff63330d98d",
+        "psnr_db_vs_clean": 45.73457695900677,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "8ba77ef96bfd178d743e714cde83ccaf3bcea0f45e425169a47beff013e31f33",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "276",
+    "key": "diffusiondb-276",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0017896571662276983,
+        "payload": "0001000111010111010101010100000011111010111000110101111110001",
+        "png_sha256": "349d1986624fca49ef9a9566ef44cc6068a7e27083f5256a89bd206b5305ef3b",
+        "psnr_db_vs_clean": 42.390795775263555,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0028313209768384695,
+        "payload": "0101101001110000011011111010111001110011100000111011000011000",
+        "png_sha256": "ed0d23acc99c146ed09e7148871fe3411b8fd4887420221ef8df6810c5468861",
+        "psnr_db_vs_clean": 40.07275705723486,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "3137ac849d25be7b57f7332fe13cf89a0840d801f121d2aacbce95e860d47c7b",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "281",
+    "key": "diffusiondb-281",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0011091625783592463,
+        "payload": "1010101000011110011100000001000111111100101101111000010100100",
+        "png_sha256": "0cfc62180deb40365143b26dca135529f4274ea13f8fbcaa293dc2ae9ef5061b",
+        "psnr_db_vs_clean": 42.89686521188217,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002096862066537142,
+        "payload": "1111111000111010100000100110010000010100000000100111101000001",
+        "png_sha256": "d49153f9f0bcb664e22ba36ec1d7fea9df1c1acb6bb66d800d19be47ab71868e",
+        "psnr_db_vs_clean": 40.19272045811416,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "49510f97b907e5b98e8e738dd49605b22f16f19fd44f577517cc2569f488925e",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "295",
+    "key": "diffusiondb-295",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0015390114858746529,
+        "payload": "0010111010011100000101111111000111011001111101110100001101100",
+        "png_sha256": "ec6e8dba1b3777ad818ef26ac9eb960ca1d481cccee4e9c6de7c7899f4706f1b",
+        "psnr_db_vs_clean": 42.91589662592352,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002872570650652051,
+        "payload": "1000100101101010001101111111000110011010001001101011111100000",
+        "png_sha256": "cbdbb5d5083721a428958ca51c13e6d51e40477cfd6dc0165379b107d12d7b54",
+        "psnr_db_vs_clean": 39.90415345739915,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "40d3924657b952c7d61867e881dc847eddf5351b6dd5628417e9e3335eb47eb8",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "327",
+    "key": "diffusiondb-327",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0009348115418106318,
+        "payload": "0111010001101001101110011101101100010010011001001010011110100",
+        "png_sha256": "68bc9e004daed660c4aa85fc0ce787a5e32e5796a0b5cb1ca8b35dc3a881cfc5",
+        "psnr_db_vs_clean": 41.73466410381817,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001875369343906641,
+        "payload": "0101110010000011111000000110010111000000001001001010111101010",
+        "png_sha256": "181836621dad6d113208916f583c1cdb1325a071bec98eb178a3dde5b67fc3ed",
+        "psnr_db_vs_clean": 38.40632922288026,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "f8d7b41218a8557afe8f569590ed6c9092465c9bf502ba23b4381b49afc7ceb0",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "364",
+    "key": "diffusiondb-364",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0017123629804700613,
+        "payload": "0000111010110111000000111010010110110100011000011100010010010",
+        "png_sha256": "ab530b0d8d1bddabe325dfc9cd226e82588567e56c472f4f2516014bd756af9a",
+        "psnr_db_vs_clean": 43.41772947281095,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0029212706722319126,
+        "payload": "0011001100011100111001011001111110101010000001110101010101010",
+        "png_sha256": "63ec6ec651979a2ba885b7a03c8df6f7eeb52ccbc73dc3749185a8d7e7abbc00",
+        "psnr_db_vs_clean": 40.38613236013305,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "2ea0acb19c67147ef888c23560e0e25ff4b650f7d7410edfb1838d39ac010430",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "382",
+    "key": "diffusiondb-382",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0008355641039088368,
+        "payload": "1100011100010110101010000100011010111010111010110001011011101",
+        "png_sha256": "3de61f34947ab03fd051295bef7efd599ed375986a7f90d322b0d6e027401ca4",
+        "psnr_db_vs_clean": 42.22296889438559,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0016893439460545778,
+        "payload": "0101100001001011000000110000001011001111101000100010101100010",
+        "png_sha256": "5c2fe917726346e4764c66a7ce05b4c8c0625fc98723b9c5ea29a9d53881063c",
+        "psnr_db_vs_clean": 39.28506410621637,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "f678a99a4028455b72c66ca90039cf5a93b9aafabc0d10e7905f281dcdbacfce",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "390",
+    "key": "diffusiondb-390",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0011422833194956183,
+        "payload": "1100101011100001000111011000100000010110101110010111101001100",
+        "png_sha256": "6daab5192e76b26577d767d3a43c4342f902d536f87d435f30c0d86480e1299d",
+        "psnr_db_vs_clean": 39.70375738071236,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0024487508926540613,
+        "payload": "1000010111011001001011111100010000010101011111010101111100110",
+        "png_sha256": "faa5a1793697f34e462908d190381d972566e0f5e809dc92f93220bdbac03d41",
+        "psnr_db_vs_clean": 36.27850226170705,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "880e2320f3f20d90f43eec7caef930b2ffcd466a799e7f1963c697c16e2c7c7a",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "418",
+    "key": "diffusiondb-418",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0010420751059427857,
+        "payload": "0000111010110100011110010011010101111011001010101010111101010",
+        "png_sha256": "39f1da446e4866f35a4678c12d25b6f4847350a705059a3b2f5e0a6bbf147365",
+        "psnr_db_vs_clean": 44.7984453967436,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0020679214503616095,
+        "payload": "1110111101001101001100101101011100110000000101001100001100011",
+        "png_sha256": "898222c7553f1435c914c648f0e593412c6a8cda8bfc720c1352f923211e51e8",
+        "psnr_db_vs_clean": 41.92646365974088,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "c2502b9bbe57d0f7437227730c9fead872bf9c01e7a8c0157cb2c9b878a4e442",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "463",
+    "key": "diffusiondb-463",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0008543989388272166,
+        "payload": "1101000100000100010010001110100011011001100101001010111010101",
+        "png_sha256": "f48a17ba095b212c5858f875adf88ebd277ce58bd001d6b084a79d523213c5d6",
+        "psnr_db_vs_clean": 39.85118172307851,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.00188456813339144,
+        "payload": "1111111001010101000010110110011001111000010001101010100011101",
+        "png_sha256": "3c81a0834455671198e92f04ceda40679a3472c06b2f98e2a2e4ccb912d12432",
+        "psnr_db_vs_clean": 36.73865990704829,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "c80e4b7221a9c40f482fc2c40a497b3a39f98f440d6d6974fedb3eddb4b12531",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "466",
+    "key": "diffusiondb-466",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0030447756871581078,
+        "payload": "1101110010001110000111111000110010000011101110001101001100010",
+        "png_sha256": "eb108140404337d68386887735f3445071706610586040460f62fc125526955e",
+        "psnr_db_vs_clean": 48.3382338971509,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.008213884197175503,
+        "payload": "0010100111000111101101000100100001010000110001001001100111001",
+        "png_sha256": "c4bb63e293f1fa92a6a95213918db8ca1fdbfda58b6fead43f085b6a49b2145e",
+        "psnr_db_vs_clean": 44.33304661489886,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "4eb3c3ba18f0cce4905db16f2ddc1209e064658eb24dea07c42495f8ca2db459",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "492",
+    "key": "diffusiondb-492",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001294133486226201,
+        "payload": "0101011010000101101111000101010100001001111100011010011111110",
+        "png_sha256": "e1f005355f5c0bbee911215dc701e1ce28908688604f6e2e32b540a4375121d5",
+        "psnr_db_vs_clean": 41.24423771985284,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0026881503872573376,
+        "payload": "1000010111101100111001011100101100011101110101011001100001011",
+        "png_sha256": "2d1154943c66d81c2685953d1b34ec4849f579134e7b65338fee68425567fcee",
+        "psnr_db_vs_clean": 38.51492228531591,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "8957b4ce82dc7068f815406697d8178b7457a1c8757a26aa746b7ee286c7e53d",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "514",
+    "key": "diffusiondb-514",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001784628489986062,
+        "payload": "1000111010010001100111110100011100110001101011010101110110110",
+        "png_sha256": "e851e1de3e0cf0e758b0cbb1bf07be5b60a5447df4726b3e641fb4a08d9faf54",
+        "psnr_db_vs_clean": 37.77905824912607,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0034500714391469955,
+        "payload": "0110101101100101001101110111110101011001101101111101010000011",
+        "png_sha256": "4d19feadf13eda9ff6f91ca61c70bf633b24223f3ecdcf389e0ee796615d4f97",
+        "psnr_db_vs_clean": 35.08724035355964,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "6e7f4e2eb085e13139fc17d58862841585647ed642c614b87c01df04fb1d0f24",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "558",
+    "key": "diffusiondb-558",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0013986389385536313,
+        "payload": "0101011101101110111101011110011010110111011111000110101000110",
+        "png_sha256": "7bb187234f445edcd3600d46e8b16533d8bdbb3ae4dcec0ff6b7e443f9237e88",
+        "psnr_db_vs_clean": 41.85845282509301,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.00277508981525898,
+        "payload": "0011110011100111000110001100101101001110011001111001000001000",
+        "png_sha256": "2713e5a166b4a38d4502dfb94130e851054d22b46b5367fa97584bda373a60b1",
+        "psnr_db_vs_clean": 39.56024350498031,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "a22d44c83c1210d1d6773e056eb2b77bd68410387d1dd37fc65c7e953c7ccafb",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "627",
+    "key": "diffusiondb-627",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0012848490150645375,
+        "payload": "1011010000001101100100111101010111001010000000001001011100101",
+        "png_sha256": "0dbb2b0743eb9bbbdb2cce1dd5190006d682fb65c126e229f41bd2fa483e96a8",
+        "psnr_db_vs_clean": 40.120298193670976,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002369843889027834,
+        "payload": "0000001111011010001100010000010000001010101100010001101111101",
+        "png_sha256": "5a7a99de5419b5c9b13dd8710c8c7d2c5b4e84eb0899eb5e19e519d4925dcaa1",
+        "psnr_db_vs_clean": 37.528650568287304,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "c4aa8565fd28225327f3e9bb67c75f4a1117ac40cfe77b5d6f018b9d8bae8bbb",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "630",
+    "key": "diffusiondb-630",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001818243763409555,
+        "payload": "0010100000100110000100000011101001001010011011000101100001001",
+        "png_sha256": "482a79227f1d2a1bdcdffb6982541601dd8303c7a619afdd5c0836a8f54b7db0",
+        "psnr_db_vs_clean": 50.55716293310425,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.004316234495490789,
+        "payload": "1000110100011011110111001001111000001000000001100011101101101",
+        "png_sha256": "060239d067013ef0d543c09e7c9a278a93bfec8635c42dd57cf71e789a2d98cf",
+        "psnr_db_vs_clean": 45.930238798317006,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "bf51a1dbb4f8adc033ae57b0590ee7ce10872280944da7e0b8bce8aaffc904ed",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "670",
+    "key": "diffusiondb-670",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002097593154758215,
+        "payload": "0000101100000011010111100110000110101000101110000010010110011",
+        "png_sha256": "7eee815d68183f07b719141f1690d98cb19f98246b965cfa4d4e67977dda81c6",
+        "psnr_db_vs_clean": 41.480261793435034,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0039026429876685143,
+        "payload": "0101101101100010110001001101011111110101000111001110011000100",
+        "png_sha256": "f1644b400c3f93efc3742a9b0a6d408514eb374739a6672185e833443627fe21",
+        "psnr_db_vs_clean": 38.696421387390664,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "d7b26cd165bcbabf6e7e05767200109262c60b1e708bbcb1cce0043bbfb18cdc",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "697",
+    "key": "diffusiondb-697",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002036145655438304,
+        "payload": "1101010000110000010011011001110110111111011010001001111100001",
+        "png_sha256": "02f5b4049bb6c81b1bdeaaa774cadcca5305c4c3e8a1a3e7b7aabc3242d1af79",
+        "psnr_db_vs_clean": 44.00837069837291,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.00377842178568244,
+        "payload": "0110010000010011001000101010011110111011010001000011111100100",
+        "png_sha256": "d00c1e1d34f710171d4ce30c817af18b6e1aa0d4c4afc03785f0243f49886079",
+        "psnr_db_vs_clean": 40.92878143112144,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "f19af27a3ba8a2eccb19e472340d60407bd23b271505b92ead8829f4a6ed43e1",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "701",
+    "key": "diffusiondb-701",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0003680181107483804,
+        "payload": "0110010001010100000000100001101111010011001100100001011111111",
+        "png_sha256": "8f629723a729a0a2b47ecead06d87c22f9a2ac8915449beea07aa856333f89f8",
+        "psnr_db_vs_clean": 50.1623264562369,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0010160740930587053,
+        "payload": "1110110001000110000011000000010000111111001000000000110101111",
+        "png_sha256": "2a37e6b46eed5cd2ea7a11e7f0a8c0b79b852b941dcaaee72e13662637900689",
+        "psnr_db_vs_clean": 46.83397876508931,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "9c1b436ea11993981b1ffb1ef1505d921d104b9d870f9217fc6f8b8c673889b5",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "721",
+    "key": "diffusiondb-721",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001035802299156785,
+        "payload": "1111100010001111111010101011000101011110110000011111000010111",
+        "png_sha256": "8b9a72bd73f1c266f3dd546ae746604878a4a462dd1c484b2e26fbdaf02f0c1d",
+        "psnr_db_vs_clean": 40.15770690238309,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0019989998545497656,
+        "payload": "1010110100001010111000100100000111011010100111001110001001111",
+        "png_sha256": "a8bca5eaaababa56074e0c8525c46ca99de7e117120d3e6150850a7642117c8b",
+        "psnr_db_vs_clean": 37.11993825695788,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "37d0803e8a72aa09388f0027ac87a685a4700627dd9487c2b70b595b27ea5843",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "741",
+    "key": "diffusiondb-741",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0009190943092107773,
+        "payload": "0100101100001011000011100011011000000001100111010100110011111",
+        "png_sha256": "6cfa6f4f521cd97e870e77189c3c21d559c66cb0d8558cd7583ebf89a0d7e125",
+        "psnr_db_vs_clean": 41.52279583462811,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0016146179987117648,
+        "payload": "0101110010110100011001001101000010011111111011101000100110010",
+        "png_sha256": "a74f888a205a0fba134b83023c5396374500abd169aac3d18a4b41600a5b0276",
+        "psnr_db_vs_clean": 38.711987404970365,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "1e255c61de18565e8b39e6fbbfa78366a6a184c4afe184f809c9c534d030c2b6",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "756",
+    "key": "diffusiondb-756",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0020917323417961597,
+        "payload": "0101001001101001010100010000010100101010101000001001100011101",
+        "png_sha256": "cf3d71536a337c3176c770560597df39300b2f81d3f09c4a777920e8b1a60a04",
+        "psnr_db_vs_clean": 45.25923369864557,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.003835030598565936,
+        "payload": "1001010101010111000101101010010100010010111011001100000000010",
+        "png_sha256": "f5fc310b6e2ada8a60f28855dfd22efa935481535aea288ddefb54c7543bb208",
+        "psnr_db_vs_clean": 42.2975552915225,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "46afee3ca4772a1414beb25cb7034ad4e6f82e0fdb0ef3bad1ac15aeed291fe0",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "757",
+    "key": "diffusiondb-757",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001178376143798232,
+        "payload": "0001111010110001111110010110001100111101001110000111101110000",
+        "png_sha256": "5b2042784d3c3a05948c3be3d66dbf6f19b1f3cf35a339f05282e80b7e33a96f",
+        "psnr_db_vs_clean": 42.153163910000664,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002109833527356386,
+        "payload": "1001010101101000100101001011011100101010111110000010111111001",
+        "png_sha256": "1e475871b2c9441b92743087ab90cb4fb21362bca372c106423fff59dd9d2dea",
+        "psnr_db_vs_clean": 39.557337060015016,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "1682475d26acd23eed4c84741ff395e21aba6402b5e83a06ffb02b0659e38a52",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "786",
+    "key": "diffusiondb-786",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0025121811777353287,
+        "payload": "0001100110011100101010010010101111010110110000100111101010111",
+        "png_sha256": "bf5831f79fc03e5188796a6231537affddc586aee6380004c7879e9ba17069f9",
+        "psnr_db_vs_clean": 45.245829384917606,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.004713741131126881,
+        "payload": "0011001110101110010100100101011000000100110111010110100111110",
+        "png_sha256": "e85cc7be2659cea338733c99e4ec587717115cc4d3131ef1f71a01baaaf91acc",
+        "psnr_db_vs_clean": 41.800545941305316,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "8ff788ccf2a1ac310be0b94e4ed59bc34a8d6f47d9e1392a7ae4c0abc2ce670f",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "845",
+    "key": "diffusiondb-845",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.00092264951672405,
+        "payload": "0110011000010100110010101001001100011000001101011100110010010",
+        "png_sha256": "7d8eb2a9b7c16f737054ef3d33d0aad8947bf936f3c35617cb8f966345a2cb0f",
+        "psnr_db_vs_clean": 40.87548216793422,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0018204940715804696,
+        "payload": "0010100101101111100101010101110110000101101110000000001111000",
+        "png_sha256": "aff52e86770cb28aca176fcf4bedd90f35743fd129c98f8fd9d6d722e740bfdb",
+        "psnr_db_vs_clean": 37.951451516476446,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "f09e22311087d67a8fe506eeabb0b1dd9e5c02d3128743316ecab43733a0faab",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "888",
+    "key": "diffusiondb-888",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001171841286122799,
+        "payload": "0111111010011111001110011100101111101001000001111101001100101",
+        "png_sha256": "4adfb0855f12991c35ea50e65630d45c78673e0373c3de6ab9f9e7a5735c8a58",
+        "psnr_db_vs_clean": 43.92048630154854,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0032918788492679596,
+        "payload": "1011111001010101110110011011101000111000010111111011100010111",
+        "png_sha256": "3fbd91e6607ba8bddc8992ae56a41395bbd05cc3a70d48c692207b152938337b",
+        "psnr_db_vs_clean": 40.33962004753897,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "177f7b344a8ead55f3010a5c61330878bfb362e79021e268af977579241ccd66",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "889",
+    "key": "diffusiondb-889",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0017098457319661975,
+        "payload": "0110010011101111001001010010110111001000110000011101100000110",
+        "png_sha256": "3607fc68e40972bc36985365fc5efda1b1a9f7c0bc14f35e938cd67e17b010a4",
+        "psnr_db_vs_clean": 44.05815286375681,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.003254464128986001,
+        "payload": "1011011010000111000011110000111000101111010111011010011110010",
+        "png_sha256": "4b35af9bff141dd2be698741cc6b6888808eeaedcccd911a886ddbf2a739efe3",
+        "psnr_db_vs_clean": 41.67500151993734,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "9cf9f2b627b75c4babb3440fa181ec918d8e9eb81efb95307f0727b7ca62d827",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "902",
+    "key": "diffusiondb-902",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0027566535864025354,
+        "payload": "1110011101101010100101111100111111011011000010111111111110100",
+        "png_sha256": "865f7a10787e0c5d8a5e263342513ab6cfda869059f8df3b5e0de7c1f5d4fe1a",
+        "psnr_db_vs_clean": 41.71785720620897,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.003907789941877127,
+        "payload": "1011111001001000000000101010100111100011011010000010001000000",
+        "png_sha256": "fa091d4f6286a70614d4319ba536875265d4269d6e8fb66278a287fd397c549b",
+        "psnr_db_vs_clean": 39.35241206988088,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "d20e48c61bc85c308c03b1fbb55d924ad4145efc8bc28d57c9203de4caf4ff72",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "903",
+    "key": "diffusiondb-903",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0030248663388192654,
+        "payload": "0001111110000010010001001000110100110010011000110111001111010",
+        "png_sha256": "1dd19036403fc334ca9634dec3dad04bb0f30afac35830511664285a1693f317",
+        "psnr_db_vs_clean": 49.131590269343036,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.008365370333194733,
+        "payload": "1011110010000000101101101101111000011011110011111001000101010",
+        "png_sha256": "d1672f36460f4128d88243f11d2a811905f09a88270e201bfaa0364c0e9d7fc2",
+        "psnr_db_vs_clean": 44.96570186177679,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "225ae219d7490c78c4a3cd077d9e520aa469d6f8f4ad6fed768b678c73b1c9cb",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "921",
+    "key": "diffusiondb-921",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001359253190457821,
+        "payload": "0110011110000100010111001000101111001001011000010100010011010",
+        "png_sha256": "09b0320db9b2f5df02f7c7a50acf95d10904097257a431e88e1ee08f6912f415",
+        "psnr_db_vs_clean": 40.63031864292286,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.002670138143002987,
+        "payload": "1101010000111010000110101001110101000010100001110011010100001",
+        "png_sha256": "07ea9f11ae063870794cb034c336998b58c41bca2af5690dbacd2ede2c8bbb7b",
+        "psnr_db_vs_clean": 37.81054039740043,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "ab23834e48a5f6b6371b329ab78c0b84110debec5d38405a8eca2f6b3259948c",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "923",
+    "key": "diffusiondb-923",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0010445710504427552,
+        "payload": "0110101010100101011100101110101111011110110110100010101000101",
+        "png_sha256": "7c52027004300168288813904cb41917334fe173b7d13253a828c1cf4e69b9ba",
+        "psnr_db_vs_clean": 40.0635167502122,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0019089144188910723,
+        "payload": "1000010100001000110111111000110011110010110001100000000011111",
+        "png_sha256": "92949c18de4d491cb7272b6d097ccd36b84b1e951fa189482d1f054d777d0350",
+        "psnr_db_vs_clean": 37.36532448698213,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "7e7b04d29f8b5e34c1c00bd065101ef40afe69dc15d2a02665bf53de1d738425",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "937",
+    "key": "diffusiondb-937",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0017371324356645346,
+        "payload": "0011001100100111100001011111100011010010010001101011001001011",
+        "png_sha256": "c32d97e5b13566655f6b70ef1b110e11e504991b1f170c36543d77c59f48f0db",
+        "psnr_db_vs_clean": 44.32801605386744,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0033611098770052195,
+        "payload": "0011111100011000011001000010111011011111100000110110100100110",
+        "png_sha256": "bd36428868eb75c2f5d3ffa8cc17b3924fdf8f7ef2200724109622d1ea613d12",
+        "psnr_db_vs_clean": 41.52820262427922,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "2fbf82a0c953347718b12479911dce991ff12cede8d0d678d962d68618829519",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "941",
+    "key": "diffusiondb-941",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.0020240568555891514,
+        "payload": "0000001001110110010111111110110011110110000100010100110010111",
+        "png_sha256": "a9245487a39a8b1894e50eec501497c74a1b46ef26628923bcf165686d1a8db2",
+        "psnr_db_vs_clean": 42.835057524769994,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.004321778658777475,
+        "payload": "0110111011110110011011010010001111111101101000111011000000000",
+        "png_sha256": "4dd0d6a3a19a918535475af4182817dab4cface12b3a7f547f75ee7f2024539b",
+        "psnr_db_vs_clean": 40.05327112417082,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "a87557a1a7207bb3f654376b910a5f89dd8037b2738f7eac139b486b628a3c5d",
+        "schema": -1
+      }
+    }
+  },
+  {
+    "id": "95",
+    "key": "diffusiondb-95",
+    "source": "diffusiondb",
+    "stages": {
+      "A": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "A",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001064369804225862,
+        "payload": "1100101100101000010111011110111010111000101111000101101100001",
+        "png_sha256": "6e1fd05441d640df4b420ff5b1032964d2671f780f175b100e9355a93a1d2609",
+        "psnr_db_vs_clean": 40.26101322772857,
+        "schema": 1
+      },
+      "A_then_B": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "B",
+        "ecc_valid": true,
+        "lpips_alex_vs_clean": 0.001720276428386569,
+        "payload": "1111001000011110000100000101111001100000101000011100010100010",
+        "png_sha256": "3d606ebef38b5d1c3e678bff874854549922a64a1f63be0af7bad977dfb9e3d6",
+        "psnr_db_vs_clean": 37.95223741843474,
+        "schema": 1
+      },
+      "clean": {
+        "c2patool_active_manifest": null,
+        "c2patool_returncode": null,
+        "classification": "missing",
+        "ecc_valid": false,
+        "payload": "",
+        "png_sha256": "62bd7076d272828ec4c63a8d291da78d091c28109eb8f0dd80881868958c0e67",
+        "schema": -1
+      }
+    }
+  }
+]

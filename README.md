@@ -18,7 +18,7 @@ It may be useful if you work on soft-binding resolution and want a small fixture
 
 ## Status
 
-The original pilot was designed as a larger overwrite-versus-removal comparison. It stopped at its day-0 consumer gate: no real resolving consumer could be evaluated locally, so the full comparison was never run. Not measured: LPIPS or PSNR matching, removal arms, any false-attribution display rate, and any trusted-timestamp defense. Verdict recorded in `results/gate-summary.json`: `REVISE`, `gate_passed: false`.
+The original pilot was designed as a larger overwrite-versus-removal comparison. It stopped at its day-0 consumer gate: no real resolving consumer could be evaluated locally, so the full comparison was never run. Not measured in the gate: LPIPS or PSNR, removal arms, any false-attribution display rate, and any trusted-timestamp defense. A later widened run (below) adds PSNR and LPIPS on 40 DiffusionDB images; removal arms, false-attribution display and timestamp defenses are still not measured. Verdict recorded in `results/gate-summary.json`: `REVISE`, `gate_passed: false`.
 
 ## Results
 
@@ -39,13 +39,38 @@ Source: `results/gate-results.json`. Printed by `python summarize.py`. The "SIMU
 
 Per stratum (5 images each): exact A after A, 100% [100%, 100%]; exact B after A then B, 100% [100%, 100%]. Intervals are image bootstrap, 5,000 resamples, seed 20261002.
 
-Limitations:
+## Widened run: 40 DiffusionDB images, with PSNR and LPIPS
+
+Source: `results/wide-results.json` (per-image payloads, classifications, PSNR, LPIPS) and `results/wide-summary.txt` (output of `verify.py` and `summarize.py` on that file). Run on 2026-12-03, macOS arm64, CPU, two threads, same pins as above; c2patool was not available, so the c2patool fields are empty in this run.
+
+Images: the five DiffusionDB gate images plus 35 more drawn with `random.Random(20261002)` from the other 995 images of the same pinned CC0 subset (`prepare.py --wide`; IDs in `prepare.py`, pixel hashes in `results/wide-inputs.json`). The five gate images reproduced their recorded pixel hashes and payload bits. DIV2K is not in the widened set: it needs a manual academic-licence download that was not available here.
+
+| Measure (n = 40) | Result |
+|---|---|
+| Exact A after embedding A | 40/40 |
+| Exact B after embedding A then B | 40/40 (zero failures; one-sided exact 95% upper bound on the failure rate 7.22%) |
+
+Quality versus the clean (resized) input, measured on the saved PNG. PSNR over RGB uint8 pixels, peak 255. LPIPS 0.1.4, AlexNet backbone, inputs scaled to [-1, 1]. CI is a 5,000-resample image bootstrap of the mean, seed 20261002.
+
+| Stage | Metric | Mean | SD | Median | Min | Max | 95% CI of mean |
+|---|---|---:|---:|---:|---:|---:|---|
+| After A | PSNR (dB) | 43.46 | 3.36 | 42.31 | 37.78 | 50.56 | [42.47, 44.51] |
+| After A then B | PSNR (dB) | 40.37 | 2.89 | 39.73 | 35.09 | 46.83 | [39.51, 41.29] |
+| After A | LPIPS | 0.0017 | 0.0008 | 0.0014 | 0.0004 | 0.0036 | [0.0014, 0.0019] |
+| After A then B | LPIPS | 0.0036 | 0.0027 | 0.0028 | 0.0010 | 0.0125 | [0.0029, 0.0045] |
+
+Embedding a second payload over the first lowers PSNR by about 3 dB on average and roughly doubles LPIPS, but B is still decoded exactly. This is one source (Stable Diffusion images, resized to fit 512x512) at WM_STRENGTH=1.0; other sources, strengths and sizes were not tested, and no attack or removal was applied.
+
+Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/bin/python demo.py --images images-wide --out run/wide-results.json` (about 5 minutes on CPU after downloads; LPIPS downloads the torchvision AlexNet weights on first use).
+
+## Limitations of the gate run
+
 
 - Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
 - These are calibration-image gate diagnostics, not held-out inference.
 - The A-then-B versus A recovery difference (0 percentage points) is not an overwrite-versus-removal comparison.
 - One clean DIV2K image (881) decoded an ECC-valid payload that matches neither A nor B ("other" in the original log). No clean image matched a registered payload.
-- Images were resized to fit 512x512 before embedding, with WM_STRENGTH=1.0. Image quality was not measured.
+- Images were resized to fit 512x512 before embedding, with WM_STRENGTH=1.0. Image quality was not measured in the gate run (see the widened run above).
 - CPU, two threads. GPU behaviour was not tested.
 - c2patool was run with no settings and no sidecar, on the image file only. Other versions and other consumers are untested.
 - The original pilot's attempts to sign with locally generated certificates failed (CoseX5ChainMissing; root cause not established). That signing work is not part of this repository.
@@ -105,7 +130,7 @@ fresh run OK: 5 images, exact A after A, exact B after A then B
 - `demo.py`: embed A then B, decode from saved PNGs, run c2patool on the image alone.
 - `prepare.py`: fetch the gate images (DiffusionDB automatic, DIV2K from your own copy).
 - `summarize.py`, `verify.py`: table, bootstrap and assertions over a results file.
-- `results/`: recorded day-0 output (`gate-results.json`, `gate-summary.json`, `gate-inputs.json`, `gate-run.json`, `environment.json`, `model-hashes.json`, `c2patool-hashes.json`).
+- `results/`: recorded day-0 output (`gate-results.json`, `gate-summary.json`, `gate-inputs.json`, `gate-run.json`, `environment.json`, `model-hashes.json`, `c2patool-hashes.json`) and the widened run (`wide-results.json`, `wide-inputs.json`, `wide-summary.txt`).
 
 ## Licence
 
@@ -113,5 +138,5 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs a syntax/undefined-name lint and `verify.py` / `summarize.py` on the recorded `results/gate-results.json`. It does not install torch or TrustMark, download weights or images, or rerun the demo.
+GitHub Actions runs a syntax/undefined-name lint and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`. It does not install torch or TrustMark, download weights or images, or rerun the demo.
 
