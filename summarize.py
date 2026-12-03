@@ -25,7 +25,7 @@ def main(path):
     for r in results:
         s = r['stages']
         print(f"| {r['source']} | {r['id']} | {s['clean']['ecc_valid']} | {s['A']['classification']} | "
-              f"{s['A_then_B']['classification']} | {s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
+              f"{s['A_then_B']['classification']} | {'not run' if s['A_then_B']['c2patool_returncode'] is None else s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
     print()
     for source in sorted({r['source'] for r in results}):
         rows = [r for r in results if r['source'] == source]
@@ -47,7 +47,7 @@ def quality(results):
             if any(x is None for x in v):
                 continue
             m, lo, hi = bootstrap(v)
-            print(f'{stage} {metric}: mean {m:.4f}, SD {statistics.stdev(v):.4f}, median {statistics.median(v):.4f}, '
+            print(f'{stage} {metric}: mean {m:.4f}, SD {statistics.stdev(v) if len(v) > 1 else float("nan"):.4f}, median {statistics.median(v):.4f}, '
                   f'min {min(v):.4f}, max {max(v):.4f}, bootstrap 95% CI of mean [{lo:.4f}, {hi:.4f}] (n={len(v)})')
 
 

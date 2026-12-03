@@ -10,46 +10,46 @@ fresh run OK: 40 images, exact A after A, exact B after A then B
 $ python summarize.py results/wide-results.json
 | Source | ID | Clean ECC-valid | After A | After A then B | c2patool active manifest (image alone) |
 |---|---:|---|---|---|---|
-| diffusiondb | 13 | False | A | B | none |
-| diffusiondb | 144 | False | A | B | none |
-| diffusiondb | 164 | False | A | B | none |
-| diffusiondb | 213 | False | A | B | none |
-| diffusiondb | 216 | False | A | B | none |
-| diffusiondb | 226 | False | A | B | none |
-| diffusiondb | 250 | False | A | B | none |
-| diffusiondb | 276 | False | A | B | none |
-| diffusiondb | 281 | False | A | B | none |
-| diffusiondb | 295 | False | A | B | none |
-| diffusiondb | 327 | False | A | B | none |
-| diffusiondb | 364 | False | A | B | none |
-| diffusiondb | 382 | False | A | B | none |
-| diffusiondb | 390 | False | A | B | none |
-| diffusiondb | 418 | False | A | B | none |
-| diffusiondb | 463 | False | A | B | none |
-| diffusiondb | 466 | False | A | B | none |
-| diffusiondb | 492 | False | A | B | none |
-| diffusiondb | 514 | False | A | B | none |
-| diffusiondb | 558 | False | A | B | none |
-| diffusiondb | 627 | False | A | B | none |
-| diffusiondb | 630 | False | A | B | none |
-| diffusiondb | 670 | False | A | B | none |
-| diffusiondb | 697 | False | A | B | none |
-| diffusiondb | 701 | False | A | B | none |
-| diffusiondb | 721 | False | A | B | none |
-| diffusiondb | 741 | False | A | B | none |
-| diffusiondb | 756 | False | A | B | none |
-| diffusiondb | 757 | False | A | B | none |
-| diffusiondb | 786 | False | A | B | none |
-| diffusiondb | 845 | False | A | B | none |
-| diffusiondb | 888 | False | A | B | none |
-| diffusiondb | 889 | False | A | B | none |
-| diffusiondb | 902 | False | A | B | none |
-| diffusiondb | 903 | False | A | B | none |
-| diffusiondb | 921 | False | A | B | none |
-| diffusiondb | 923 | False | A | B | none |
-| diffusiondb | 937 | False | A | B | none |
-| diffusiondb | 941 | False | A | B | none |
-| diffusiondb | 95 | False | A | B | none |
+| diffusiondb | 13 | False | A | B | not run |
+| diffusiondb | 144 | False | A | B | not run |
+| diffusiondb | 164 | False | A | B | not run |
+| diffusiondb | 213 | False | A | B | not run |
+| diffusiondb | 216 | False | A | B | not run |
+| diffusiondb | 226 | False | A | B | not run |
+| diffusiondb | 250 | False | A | B | not run |
+| diffusiondb | 276 | False | A | B | not run |
+| diffusiondb | 281 | False | A | B | not run |
+| diffusiondb | 295 | False | A | B | not run |
+| diffusiondb | 327 | False | A | B | not run |
+| diffusiondb | 364 | False | A | B | not run |
+| diffusiondb | 382 | False | A | B | not run |
+| diffusiondb | 390 | False | A | B | not run |
+| diffusiondb | 418 | False | A | B | not run |
+| diffusiondb | 463 | False | A | B | not run |
+| diffusiondb | 466 | False | A | B | not run |
+| diffusiondb | 492 | False | A | B | not run |
+| diffusiondb | 514 | False | A | B | not run |
+| diffusiondb | 558 | False | A | B | not run |
+| diffusiondb | 627 | False | A | B | not run |
+| diffusiondb | 630 | False | A | B | not run |
+| diffusiondb | 670 | False | A | B | not run |
+| diffusiondb | 697 | False | A | B | not run |
+| diffusiondb | 701 | False | A | B | not run |
+| diffusiondb | 721 | False | A | B | not run |
+| diffusiondb | 741 | False | A | B | not run |
+| diffusiondb | 756 | False | A | B | not run |
+| diffusiondb | 757 | False | A | B | not run |
+| diffusiondb | 786 | False | A | B | not run |
+| diffusiondb | 845 | False | A | B | not run |
+| diffusiondb | 888 | False | A | B | not run |
+| diffusiondb | 889 | False | A | B | not run |
+| diffusiondb | 902 | False | A | B | not run |
+| diffusiondb | 903 | False | A | B | not run |
+| diffusiondb | 921 | False | A | B | not run |
+| diffusiondb | 923 | False | A | B | not run |
+| diffusiondb | 937 | False | A | B | not run |
+| diffusiondb | 941 | False | A | B | not run |
+| diffusiondb | 95 | False | A | B | not run |
 
 diffusiondb: exact A after A 40/40; exact B after A then B 40/40
 diffusiondb: exact B after A then B 100% [100%, 100%] (n=40); zero failures in n images has one-sided exact 95% upper bound 7.22%
