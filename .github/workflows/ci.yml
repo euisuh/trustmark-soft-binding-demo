@@ -15,3 +15,5 @@ jobs:
         run: |
           python verify.py results/gate-results.json
           python summarize.py results/gate-results.json
+          python verify.py results/wide-results.json
+          python summarize.py results/wide-results.json
