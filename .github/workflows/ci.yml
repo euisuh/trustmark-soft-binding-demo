@@ -17,3 +17,6 @@ jobs:
           python summarize.py results/gate-results.json
           python verify.py results/wide-results.json
           python summarize.py results/wide-results.json
+      - name: recorded wide-summary.txt matches regenerated output
+        run: |
+          diff -B <(echo '$ python verify.py results/wide-results.json'; python verify.py results/wide-results.json; echo; echo '$ python summarize.py results/wide-results.json'; python summarize.py results/wide-results.json) <(grep -v '^# demo.py run:' results/wide-summary.txt)
