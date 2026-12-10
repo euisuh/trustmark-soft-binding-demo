@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code or its recorded results, cite it as below. Cite the TrustMark paper and the prior work listed in the README for the underlying behaviours."
+title: "TrustMark soft-binding demo"
+abstract: "A pinned, CPU-only reproduction showing that TrustMark 0.9.2 decodes the second payload after an A-then-B overwrite, and that c2patool 0.27.22 does not resolve a C2PA manifest from the watermarked image alone."
+type: software
+authors:
+  - given-names: Euisuh
+    family-names: Jeong
+repository-code: "https://github.com/euisuh/trustmark-soft-binding-demo"
+license: MIT
+date-released: "2026-12-03"
+keywords:
+  - C2PA
+  - soft binding
+  - TrustMark
+  - image watermarking
+  - reproducibility

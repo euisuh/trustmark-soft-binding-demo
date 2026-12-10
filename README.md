@@ -3,7 +3,7 @@
 A small, reproducible demonstration of two behaviours relevant to C2PA soft-binding resolution:
 
 1. With TrustMark 0.9.2 (Q model, BCH_5) on CPU, embedding payload A and then payload B into the same image still decodes B exactly. On the ten day-0 images this held 10/10 (`results/gate-results.json`).
-2. c2patool 0.27.22, given only the watermarked image, does not resolve a manifest from the watermark. It returned "No claim found" on 0/10 images (`results/gate-results.json`, field `c2patool_active_manifest`).
+2. c2patool 0.27.22, given only the watermarked image, does not resolve a manifest from the watermark. It returned an active manifest on 0/10 images; on every watermarked image it exited with code 1 and no active manifest (`results/gate-results.json`, fields `c2patool_returncode` and `c2patool_active_manifest`).
 
 ## What this is not
 
@@ -64,7 +64,6 @@ Embedding a second payload over the first lowers PSNR by about 3 dB on average a
 Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/bin/python demo.py --images images-wide --out run/wide-results.json` (about 5 minutes on CPU after downloads; LPIPS downloads the torchvision AlexNet weights on first use).
 
 ## Limitations of the gate run
-
 
 - Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
 - These are calibration-image gate diagnostics, not held-out inference.
@@ -138,5 +137,9 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs a syntax/undefined-name lint and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`. It does not install torch or TrustMark, download weights or images, or rerun the demo.
+GitHub Actions runs a syntax/undefined-name lint and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`, and fails if the regenerated widened-run output differs from the committed `results/wide-summary.txt`. These scripts use only the Python standard library. CI does not install torch or TrustMark, download weights or images, or rerun the demo.
+
+## Citing
+
+[CITATION.cff](CITATION.cff) has the metadata for this repository (GitHub shows it under "Cite this repository"). For the behaviours themselves, cite the TrustMark paper and Bulychev et al. linked above.
 
