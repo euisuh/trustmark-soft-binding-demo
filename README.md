@@ -14,7 +14,7 @@ python summarize.py results/wide-results.json
 
 ## Results
 
-Source: `results/gate-results.json`. Printed by `python summarize.py`. The "SIMULATED lookup" column comes from the original pilot's exact-ID dictionary lookup, which is not a real consumer and is not reproduced by these scripts; it only restates that the decoded payload was B.
+Adapted from the [recorded output of `python summarize.py`](results/gate-summary.txt). The "SIMULATED lookup" column comes from the original pilot's exact-ID dictionary lookup and restates that the decoded payload was B.
 
 | Source | ID | Clean ECC-valid | After A | After A then B | c2patool image-only active manifest | SIMULATED lookup after B |
 |---|---:|---|---|---|---|---|
@@ -87,7 +87,15 @@ python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-TrustMark downloads its Q checkpoints on first use (`results/model-hashes.json` lists the URLs, MD5 and SHA-256). Weights are not stored in this repository.
+On Linux, install the pinned CPU wheels before installing `requirements.txt`. The Linux CPU run is untested. [PyTorch installation guide](https://pytorch.org/get-started/locally/)
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu torchvision==0.29.1+cpu
+.venv/bin/pip install -r requirements.txt
+```
+
+The demo uses the SHA-256 pins in `results/model-hashes.json` to validate the cached or downloaded Q configuration and checkpoints before TrustMark loads them. Weights are not stored in this repository.
 
 Images. DiffusionDB is CC0; `prepare.py` downloads the two pinned parquet shards (about 290 MB each) from Hugging Face, checks the SHA-256 of each cached or downloaded shard, and extracts the five gate images:
 
@@ -101,7 +109,7 @@ DIV2K is licensed for academic research use, so it is not downloaded automatical
 .venv/bin/python prepare.py --div2k-zip path/to/DIV2K_valid_HR.zip
 ```
 
-`prepare.py` checks converted images against the hashes in `results/gate-inputs.json` and `results/wide-inputs.json`. Pixel mismatches stop preparation unless you pass `--allow-mismatch`. Use the prepared inputs for the demo.
+`prepare.py` caps each DIV2K ZIP member at 32 MiB and checks original gate image hashes before decoding. It checks converted images against the hashes in `results/gate-inputs.json` and `results/wide-inputs.json`. `--allow-mismatch` permits a converted pixel mismatch only.
 
 c2patool (optional). Download the 0.27.22 release for your platform from <https://github.com/contentauth/c2pa-rs/releases/tag/c2patool-v0.27.22>. For the macOS universal build the archive SHA-256 should be `d064ca72e599c74e5fdc2ed04b47d6cb62210a2b14db589d078c2ec27c98d3df` (`results/c2patool-hashes.json`). Without `--c2patool` the CLI check is skipped.
 
@@ -112,6 +120,8 @@ Run:
 .venv/bin/python verify.py run/results.json
 .venv/bin/python summarize.py run/results.json
 ```
+
+For names like `my-photo-1.png`, the final numeric suffix is the image ID and the preceding text is the source. With no numeric suffix, the full stem is the source and the ID is empty. Each completed image atomically replaces the output JSON with the results so far. An interrupted run leaves its last complete checkpoint, which a new run replaces when it finishes its first image.
 
 `python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. The historical gate recorded exit codes and manifest fields only.
 
@@ -124,13 +134,14 @@ python inspect_manifest.py --reader /path/to/c2patool \
   --signed sample/C.jpg --unsigned sample/image.jpg
 ```
 
-Repeat `--reader` to compare c2patool executables. The command emits JSON and exits nonzero when any control fails. The signed control tests manifest discovery. Use the reader's validation fields to evaluate signer trust separately. Other versions that phrase absence differently report `error`. Inspect `diagnostic` for the reader's message.
+Repeat `--reader` to compare c2patool executables. Use `--format markdown` for a table of versions and control outcomes. The default JSON includes diagnostics and signer validation fields. Both formats exit nonzero when any control fails. Other versions that phrase absence differently report `error`. The controls measure embedded manifest discovery.
 
 | Reader | Signed sample | Unsigned sample |
 |---|---|---|
 | c2patool 0.27.22 | Active manifest found, signer untrusted | No claim found |
+| [c2patool 0.29.1](https://github.com/contentauth/c2patool/releases/tag/v0.29.1) | Active manifest found, signer untrusted | No claim found |
 
-The recorded reader output is in [results/reader-controls.json](results/reader-controls.json). `python verify.py` checks the recorded outcomes and reader version. Sample SHA-256 digests are in [results/c2patool-hashes.json](results/c2patool-hashes.json).
+Both versions used the same 0.27.22 samples on macOS arm64. `python verify.py` checks the pinned 0.27.22 record in [results/reader-controls.json](results/reader-controls.json). Sample SHA-256 digests are in [results/c2patool-hashes.json](results/c2patool-hashes.json).
 
 ## Files
 
@@ -146,9 +157,9 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`, and fails if the regenerated widened-run output differs from the committed `results/wide-summary.txt`. These scripts use only the Python standard library. CI does not install torch or TrustMark, download weights or images, or rerun the demo.
+GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and the recorded result and summary checks on Python 3.11–3.13. CI compares regenerated output with `results/gate-summary.txt` and `results/wide-summary.txt`. The demo integration test uses Pillow to round-trip PNGs and stubs TrustMark, torch, and the c2patool subprocess.
 
 ## Citing
 
-[CITATION.cff](CITATION.cff) has the metadata for this repository (GitHub shows it under "Cite this repository"). For the behaviours themselves, cite the TrustMark paper and Bulychev et al. linked above.
+Use [CITATION.cff](CITATION.cff) for repository citation metadata. Cite the exact revision you ran. The original gate and widened-run artifacts are available at a fixed revision. [Archived results at 8ec1032](https://github.com/euisuh/trustmark-soft-binding-demo/tree/8ec1032b1b5ac243c1c23a2fd38ba20c27491e9c/results)
 

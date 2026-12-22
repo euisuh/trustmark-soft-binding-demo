@@ -25,10 +25,12 @@ DIV2K_IDS = [881, 865, 877, 805, 830]
 # Widened set: the five gate images plus 35 more drawn from the same 1,000-image CC0 subset.
 EXTRA_DDB_IDS = sorted(__import__('random').Random(20261002).sample(sorted(set(range(1000)) - set(DDB_IDS)), 35))
 ROOT = Path(__file__).resolve().parent
-EXPECTED = {i['source'] + '-' + str(i['id']): i['pixel_sha256']
-            for i in json.loads((ROOT / 'results/gate-inputs.json').read_text())}
-EXPECTED.update({i['key']: i['pixel_sha256']
-                 for i in json.loads((ROOT / 'results/wide-inputs.json').read_text())})
+GATE_INPUTS = {f"{i['source']}-{i['id']}": i
+               for i in json.loads((ROOT / 'results/gate-inputs.json').read_text())}
+EXPECTED = {i['key']: i['pixel_sha256']
+            for i in json.loads((ROOT / 'results/wide-inputs.json').read_text())}
+EXPECTED.update({key: i['pixel_sha256'] for key, i in GATE_INPUTS.items()})
+MAX_DIV2K_BYTES = 32 * 1024 * 1024
 
 
 def sha256(path):
@@ -57,6 +59,8 @@ def fetch(url, path, expected_sha256):
 def save(raw, key, out, allow_mismatch=False):
     import io
     from PIL import Image
+    if key in GATE_INPUTS and hashlib.sha256(raw).hexdigest() != GATE_INPUTS[key]['original_sha256']:
+        raise SystemExit(f'{key}: original SHA-256 mismatch')
     im = Image.open(io.BytesIO(raw)).convert('RGB')
     im.thumbnail((512, 512), Image.Resampling.LANCZOS)
     got = hashlib.sha256(im.tobytes()).hexdigest()
@@ -67,6 +71,17 @@ def save(raw, key, out, allow_mismatch=False):
     else:
         print(key, 'pixel_sha256', got)
     im.save(out / f'{key}.png', format='PNG', compress_level=6)
+
+
+def read_div2k(archive, image_id):
+    member = archive.getinfo(f'DIV2K_valid_HR/{image_id:04d}.png')
+    if member.file_size > MAX_DIV2K_BYTES:
+        raise SystemExit(f'{member.filename}: exceeds DIV2K size limit')
+    with archive.open(member) as stream:
+        raw = stream.read(MAX_DIV2K_BYTES + 1)
+    if len(raw) > MAX_DIV2K_BYTES:
+        raise SystemExit(f'{member.filename}: exceeds DIV2K size limit')
+    return raw
 
 
 def main():
@@ -91,7 +106,7 @@ def main():
     if args.div2k_zip:
         with zipfile.ZipFile(args.div2k_zip) as z:
             for i in DIV2K_IDS:
-                save(z.read(f'DIV2K_valid_HR/{i:04d}.png'), f'div2k-{i}', args.out, args.allow_mismatch)
+                save(read_div2k(z, i), f'div2k-{i}', args.out, args.allow_mismatch)
 
 
 if __name__ == '__main__':

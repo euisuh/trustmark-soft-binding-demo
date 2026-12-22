@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from demo import classify, payload_bits
+from demo import SCHEMA_CAPACITIES, classify, image_identity, payload_bits
 
 ROOT = Path(__file__).resolve().parent
 GATE = ROOT / 'results/gate-results.json'
@@ -33,7 +33,12 @@ def verify(path):
         key = row['key']
         require(isinstance(key, str) and key and key not in keys, f'{path}: invalid or duplicate key {key!r}')
         keys.add(key)
-        expected = {role: payload_bits(key, role, 61) for role in ('A', 'B')}
+        source, image_id = image_identity(key)
+        stored_id = row['id']
+        if historical_gate and type(stored_id) is int:
+            stored_id = str(stored_id)
+        require((row['source'], stored_id) == (source, image_id), f'{key}: source or ID disagrees with key')
+        expected = {role: payload_bits(key, role, SCHEMA_CAPACITIES[1]) for role in ('A', 'B')}
         stages = row['stages']
         require(isinstance(stages, dict) and set(stages) == {'clean', 'A', 'A_then_B'},
                 f'{key}: unexpected stage set')
@@ -42,8 +47,6 @@ def verify(path):
             label = f'{key}/{name}'
             payload, valid = stage['payload'], stage['ecc_valid']
             require(type(valid) is bool and isinstance(payload, str), f'{label}: invalid ECC flag or payload')
-            require(not valid or (payload and set(payload) <= {'0', '1'}),
-                    f'{label}: expected a binary ECC-valid payload')
             computed = classify(payload, valid, expected)
             require(computed == stage['classification'], f'{label}: classification disagrees with payload and ECC flag')
             expected_label = {'A': 'A', 'A_then_B': 'B'}.get(name)
@@ -54,6 +57,11 @@ def verify(path):
                 require(computed == clean_label, f'{label}: expected {clean_label} clean control')
             else:
                 require(computed in ('missing', 'other'), f'{label}: clean control matched a registered payload')
+            if valid:
+                schema = stage['schema']
+                require(type(schema) is int and schema in SCHEMA_CAPACITIES and
+                        len(payload) == SCHEMA_CAPACITIES[schema] and set(payload) <= {'0', '1'},
+                        f'{label}: binary ECC-valid payload does not match schema')
             require(stage['c2patool_active_manifest'] is None, f'{label}: c2patool returned an active manifest')
             code = stage['c2patool_returncode']
             status = stage.get('c2patool_status')

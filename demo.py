@@ -11,8 +11,46 @@ import tempfile
 from pathlib import Path
 
 from inspect_manifest import probe
+from prepare import fetch
 
 SEED = 20261002
+SCHEMA_CAPACITIES = {0: 40, 1: 61, 2: 68, 3: 75}
+
+
+def image_identity(key):
+    source, _, image_id = key.rpartition('-')
+    return (source, image_id) if source and image_id.isascii() and image_id.isdecimal() else (key, '')
+
+
+def load_trustmark():
+    from trustmark import TrustMark
+
+    records = Path(__file__).with_name('results') / 'model-hashes.json'
+    pins = {Path(row['file']).name: row for row in json.loads(records.read_text())}
+
+    class PinnedTrustMark(TrustMark):
+        # TrustMark 0.9.2 calls this hook before loading a config or checkpoint.
+        def check_and_download(self, filename):
+            path = Path(filename)
+            pin = pins.get(path.name)
+            if pin is None:
+                raise SystemExit(f'unpinned TrustMark model file: {path.name}')
+            fetch(pin['url'], path, pin['sha256'])
+
+    return PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
+                           verbose=False, loadRemover=False)
+
+
+def save_results(path, rows):
+    stream = tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False)
+    pending = Path(stream.name)
+    try:
+        with stream:
+            json.dump(rows, stream, indent=2, sort_keys=True)
+            stream.write('\n')
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def classify(payload, valid, expected):
@@ -57,17 +95,19 @@ def main():
     ap.add_argument('--limit', type=int, default=None)
     args = ap.parse_args()
 
+    paths = sorted(args.images.glob('*.png'))[:args.limit]
+    if not paths:
+        ap.error(f'no PNG images in {args.images}')
+
     import torch
     from PIL import Image
-    from trustmark import TrustMark
     torch.set_num_threads(2)
-    tm = TrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5, verbose=False)
+    tm = load_trustmark()
     capacity = tm.schemaCapacity()
-    assert capacity == 61, capacity
+    assert capacity == SCHEMA_CAPACITIES[1], capacity
     lp = lpips_fn()
 
-    paths = sorted(args.images.glob('*.png'))[:args.limit]
-    assert paths, f'no PNG images in {args.images}'
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         for p in paths:
@@ -96,10 +136,10 @@ def main():
                 if stage != 'clean':
                     stages[stage]['psnr_db_vs_clean'] = psnr(saved, x)
                     stages[stage]['lpips_alex_vs_clean'] = lp(x, saved) if lp else None
-            results.append({'key': key, 'source': key.split('-')[0], 'id': key.split('-')[1], 'stages': stages})
+            source, image_id = image_identity(key)
+            results.append({'key': key, 'source': source, 'id': image_id, 'stages': stages})
+            save_results(args.out, results)
             print(key, {s: v['classification'] for s, v in stages.items()}, flush=True)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(results, indent=2, sort_keys=True) + '\n')
     n = len(results)
     b = sum(r['stages']['A_then_B']['classification'] == 'B' for r in results)
     print(f'B recovered exactly after A then B: {b}/{n}')
