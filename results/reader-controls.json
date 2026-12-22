@@ -1,0 +1,24 @@
+[
+  {
+    "reader": "c2patool",
+    "version": "c2patool 0.27.22",
+    "signed": {
+      "returncode": 0,
+      "status": "present",
+      "active_manifest": "contentauth:urn:uuid:5a08e472-974c-422e-b38a-d6c7326481a5",
+      "validation_state": "Valid",
+      "validation_status": [
+        {
+          "code": "signingCredential.untrusted",
+          "url": "self#jumbf=/c2pa/contentauth:urn:uuid:5a08e472-974c-422e-b38a-d6c7326481a5/c2pa.signature",
+          "explanation": "signing certificate untrusted"
+        }
+      ]
+    },
+    "unsigned": {
+      "returncode": 1,
+      "status": "absent"
+    },
+    "passed": true
+  }
+]

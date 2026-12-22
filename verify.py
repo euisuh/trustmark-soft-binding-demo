@@ -1,4 +1,5 @@
 """Check recorded results and optionally a user-supplied results file."""
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ from demo import classify, payload_bits
 
 ROOT = Path(__file__).resolve().parent
 GATE = ROOT / 'results/gate-results.json'
+GATE_SHA256 = '5e33547cd9a8ad8cb230b9048455a107ff534983bdba28f0d1413c10474de17a'
 
 
 def load(path):
@@ -19,18 +21,23 @@ def require(condition, message):
 
 
 def verify(path):
-    rows = load(path)
+    raw = path.read_bytes()
+    rows = json.loads(raw)
     require(isinstance(rows, list) and rows, f'{path}: expected a nonempty list of results')
     keys = set()
     checked = skipped = 0
-    historical_gate = path.resolve() == GATE
+    historical_gate = hashlib.sha256(raw).hexdigest() == GATE_SHA256
+    require(path.resolve() != GATE or historical_gate, 'recorded gate digest changed')
+    absence_status = None if historical_gate else 'absent'
     for row in rows:
         key = row['key']
         require(isinstance(key, str) and key and key not in keys, f'{path}: invalid or duplicate key {key!r}')
         keys.add(key)
         expected = {role: payload_bits(key, role, 61) for role in ('A', 'B')}
         stages = row['stages']
-        require(set(stages) == {'clean', 'A', 'A_then_B'}, f'{key}: unexpected stage set')
+        require(isinstance(stages, dict) and set(stages) == {'clean', 'A', 'A_then_B'},
+                f'{key}: unexpected stage set')
+        reader_checks = {}
         for name, stage in stages.items():
             label = f'{key}/{name}'
             payload, valid = stage['payload'], stage['ecc_valid']
@@ -42,27 +49,50 @@ def verify(path):
             expected_label = {'A': 'A', 'A_then_B': 'B'}.get(name)
             if expected_label:
                 require(computed == expected_label, f'{label}: expected exact {expected_label} payload')
-        watermarked = [stages[name] for name in ('A', 'A_then_B')]
-        for stage in watermarked:
-            require(stage['c2patool_active_manifest'] is None, f'{key}: c2patool returned an active manifest')
-        returncodes = [stage['c2patool_returncode'] for stage in watermarked]
-        if historical_gate:
-            require(returncodes == [1, 1], f'{key}: recorded c2patool exit codes changed')
-        if returncodes == [None, None]:
-            skipped += 1
-        elif historical_gate:
+            elif historical_gate:
+                clean_label = 'other' if key == 'div2k-881' else 'missing'
+                require(computed == clean_label, f'{label}: expected {clean_label} clean control')
+            else:
+                require(computed in ('missing', 'other'), f'{label}: clean control matched a registered payload')
+            require(stage['c2patool_active_manifest'] is None, f'{label}: c2patool returned an active manifest')
+            code = stage['c2patool_returncode']
+            status = stage.get('c2patool_status')
+            absent = type(code) is int and code == 1 and status == absence_status
+            skip = not historical_gate and code is None and (
+                status == 'skipped' or 'c2patool_status' not in stage)
+            require(absent or skip, f'{label}: c2patool did not establish manifest absence')
+            reader_checks[name] = absent
+        require(reader_checks['A'] == reader_checks['A_then_B'],
+                f'{key}: inconsistent c2patool checks on watermarked stages')
+        if reader_checks['A']:
             checked += 1
         else:
-            require(returncodes == [1, 1] and
-                    all(stage.get('c2patool_status') == 'absent' for stage in watermarked),
-                    f'{key}: c2patool did not establish manifest absence')
-            checked += 1
+            skipped += 1
     if historical_gate:
         require(len(rows) == 10, f'{path}: expected 10 gate images')
     return len(rows), checked, skipped
 
 
+def verify_reader_controls(path):
+    records = load(path)
+    pin = load(ROOT / 'results/c2patool-hashes.json')
+    require(isinstance(records, list) and len(records) == 1, 'expected one recorded reader')
+    record = records[0]
+    require(record['passed'] is True and record['version'] == f"c2patool {pin['version']}",
+            'recorded reader controls failed or reader version changed')
+    signed, unsigned = record['signed'], record['unsigned']
+    require(signed['status'] == 'present' and type(signed['returncode']) is int
+            and signed['returncode'] == 0 and isinstance(signed['active_manifest'], str)
+            and bool(signed['active_manifest']) and signed['validation_state'] == 'Valid'
+            and any(status['code'] == 'signingCredential.untrusted' for status in signed['validation_status']),
+            'unexpected signed reader control')
+    require(unsigned['status'] == 'absent' and type(unsigned['returncode']) is int
+            and unsigned['returncode'] == 1 and unsigned.get('active_manifest') is None,
+            'unexpected unsigned reader control')
+
+
 def main():
+    verify_reader_controls(ROOT / 'results/reader-controls.json')
     n, _, _ = verify(GATE)
     summ = load(ROOT / 'results/gate-summary.json')
     require(summ['verdict'] == 'REVISE' and summ['gate_passed'] is False, 'unexpected recorded gate verdict')
@@ -71,7 +101,8 @@ def main():
         path = Path(sys.argv[1])
         n, checked, skipped = verify(path)
         print(f'{path} OK: {n} images, exact A after A, exact B after A then B')
-        qualifier = ' (historical, exit codes only)' if path.resolve() == GATE else ''
+        historical = hashlib.sha256(path.read_bytes()).hexdigest() == GATE_SHA256
+        qualifier = ' (historical, exit codes only)' if historical else ''
         print(f'c2patool checked on {checked} images{qualifier}, skipped on {skipped}')
 
 

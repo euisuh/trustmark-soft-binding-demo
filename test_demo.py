@@ -20,6 +20,29 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(verify.verify(verify.GATE), (10, 10, 0))
         self.assertEqual(verify.verify(verify.ROOT / 'results/wide-results.json'), (40, 0, 40))
 
+    def test_historical_gate_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'copy.json'
+            path.write_bytes(verify.GATE.read_bytes())
+            self.assertEqual(verify.verify(path), (10, 10, 0))
+
+    def test_invalid_clean_and_reader_controls(self):
+        good = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
+        for name, edits, error in [
+            ('clean', {'classification': 'A', 'ecc_valid': True,
+                       'payload': good[0]['stages']['A']['payload']}, 'matched a registered payload'),
+            ('clean', {'c2patool_status': 'error'}, 'did not establish manifest absence'),
+            ('A', {'c2patool_returncode': True, 'c2patool_status': 'absent'},
+             'did not establish manifest absence'),
+        ]:
+            with self.subTest(stage=name, edits=edits), tempfile.TemporaryDirectory() as tmp:
+                rows = copy.deepcopy(good)
+                rows[0]['stages'][name].update(edits)
+                path = Path(tmp) / 'results.json'
+                path.write_text(json.dumps(rows))
+                with self.assertRaisesRegex(SystemExit, error):
+                    verify.verify(path)
+
     def test_fresh_reader_absence_requires_evidence_for_both_stages(self):
         rows = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
         stages = rows[0]['stages']
@@ -66,6 +89,30 @@ class VerificationTests(unittest.TestCase):
 
 
 class ReaderTests(unittest.TestCase):
+    def test_version_failure(self):
+        args = ['inspect_manifest.py', '--reader', 'reader', '--signed', 'C.jpg',
+                '--unsigned', 'image.jpg']
+        output = io.StringIO()
+        failure = subprocess.CompletedProcess(['reader', '--version'], 1, '', 'failed')
+        with patch('sys.argv', args), patch('sys.stdout', output), patch.object(
+                inspect_manifest, 'run_reader', return_value=failure) as read:
+            self.assertEqual(inspect_manifest.main(), 1)
+        read.assert_called_once_with('reader', '--version')
+        record, = json.loads(output.getvalue())
+        self.assertIs(record['passed'], False)
+        self.assertIn('non-zero exit status 1', record['error'])
+
+    def test_recorded_reader_controls_require_matching_outcomes(self):
+        path = verify.ROOT / 'results/reader-controls.json'
+        verify.verify_reader_controls(path)
+        records = verify.load(path)
+        records[0]['unsigned']['returncode'] = True
+        with tempfile.TemporaryDirectory() as tmp:
+            altered = Path(tmp) / path.name
+            altered.write_text(json.dumps(records))
+            with self.assertRaisesRegex(SystemExit, 'unexpected unsigned reader control'):
+                verify.verify_reader_controls(altered)
+
     def test_reader_outcomes(self):
         report = json.dumps({'active_manifest': 'id', 'manifests': {'id': {}}})
         for rc, stdout, stderr, status in [

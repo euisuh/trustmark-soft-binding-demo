@@ -1,12 +1,16 @@
 # TrustMark soft-binding demo
 
-A C2PA soft binding lets a downstream resolver look up a manifest using a signal such as a watermark. In this recorded TrustMark Q run, the decoder returned the second payload on all 40 DiffusionDB images. A resolver that uses only the decoded key would therefore look up B. The repository has no measurement of what a real consumer would display.
+Recorded CPU-only TrustMark Q results and signed/unsigned C2PA reader controls.
+c2patool 0.27.22 found the signed sample's embedded manifest and reported no claim for the unsigned sample.
 
-The recorded c2patool 0.27.22 run reported no active manifest on 10/10 gate images. The CLI checks for C2PA manifests. Watermark-based lookup requires a resolver and a registry.
+## Quickstart
 
-## Status
-
-The original pilot was designed as a larger overwrite-versus-removal comparison. It stopped at its day-0 consumer gate: no real resolving consumer could be evaluated locally, so the full comparison was never run. Not measured in the gate: LPIPS or PSNR, removal arms, any false-attribution display rate, and any trusted-timestamp defense. A later widened run (below) adds PSNR and LPIPS on 40 DiffusionDB images; removal arms, false-attribution display and timestamp defenses are still not measured. Verdict recorded in `results/gate-summary.json`: `REVISE`, `gate_passed: false`.
+```sh
+python verify.py
+python summarize.py results/gate-results.json
+python verify.py results/wide-results.json
+python summarize.py results/wide-results.json
+```
 
 ## Results
 
@@ -64,6 +68,7 @@ It may be useful if you work on soft-binding resolution and want a small fixture
 
 ## Limitations of the gate run
 
+- The original pilot used an internal day-0 gate for evaluating a real resolving consumer. No such consumer was available locally, so the pilot recorded `REVISE` and `gate_passed: false` in `results/gate-summary.json`. Consumer display, removal arms, and timestamp defenses remain unmeasured.
 - Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
 - These are calibration-image gate diagnostics, not held-out inference.
 - The A-then-B versus A recovery difference (0 percentage points) is not an overwrite-versus-removal comparison.
@@ -119,13 +124,13 @@ python inspect_manifest.py --reader /path/to/c2patool \
   --signed sample/C.jpg --unsigned sample/image.jpg
 ```
 
-Repeat `--reader` to compare c2patool executables. The command emits JSON and exits nonzero when any control fails. The signed control tests manifest discovery. Use the reader's validation fields to evaluate signer trust separately.
+Repeat `--reader` to compare c2patool executables. The command emits JSON and exits nonzero when any control fails. The signed control tests manifest discovery. Use the reader's validation fields to evaluate signer trust separately. Other versions that phrase absence differently report `error`. Inspect `diagnostic` for the reader's message.
 
 | Reader | Signed sample | Unsigned sample |
 |---|---|---|
 | c2patool 0.27.22 | Active manifest found, signer untrusted | No claim found |
 
-Sample SHA-256 digests are `5f57bc22ad54aab1228874e831a6feb5514e5875307945c4e4b11aae6c53e8b7` for `C.jpg` and `f999fd78bfe8a83c96e468a078830ba94485bc1bc6fd086fb94a43bd29dd0f23` for `image.jpg`.
+The recorded reader output is in [results/reader-controls.json](results/reader-controls.json). `python verify.py` checks the recorded outcomes and reader version. Sample SHA-256 digests are in [results/c2patool-hashes.json](results/c2patool-hashes.json).
 
 ## Files
 
