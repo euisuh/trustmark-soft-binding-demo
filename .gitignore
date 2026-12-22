@@ -10,3 +10,4 @@ __pycache__/
 *.pt
 *.safetensors
 .venv/
+.ruff_cache/

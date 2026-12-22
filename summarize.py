@@ -24,8 +24,12 @@ def main(path):
     print('|---|---:|---|---|---|---|')
     for r in results:
         s = r['stages']
+        last = s['A_then_B']
+        manifest = last['c2patool_active_manifest'] or last.get('c2patool_status')
+        if manifest == 'skipped' or last['c2patool_returncode'] is None:
+            manifest = 'not run'
         print(f"| {r['source']} | {r['id']} | {s['clean']['ecc_valid']} | {s['A']['classification']} | "
-              f"{s['A_then_B']['classification']} | {'not run' if s['A_then_B']['c2patool_returncode'] is None else s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
+              f"{last['classification']} | {manifest or 'legacy: no active manifest reported'} |")
     print()
     for source in sorted({r['source'] for r in results}):
         rows = [r for r in results if r['source'] == source]
@@ -33,8 +37,10 @@ def main(path):
         m, lo, hi = bootstrap(b)
         a = [int(r['stages']['A']['classification'] == 'A') for r in rows]
         print(f'{source}: exact A after A {sum(a)}/{len(a)}; exact B after A then B {sum(b)}/{len(b)}')
-        print(f'{source}: exact B after A then B {m:.0%} [{lo:.0%}, {hi:.0%}] (n={len(rows)}); '
-              f'zero failures in n images has one-sided exact 95% upper bound {1 - 0.05 ** (1 / len(rows)):.2%}')
+        summary = f'{source}: exact B after A then B {m:.0%} [{lo:.0%}, {hi:.0%}] (n={len(rows)})'
+        if all(b):
+            summary += f'; zero failures in n images has one-sided exact 95% upper bound {1 - 0.05 ** (1 / len(rows)):.2%}'
+        print(summary)
 
     quality(results)
 

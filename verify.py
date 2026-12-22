@@ -1,42 +1,121 @@
-"""Check recorded results, and optionally a fresh run, for the claims in the README.
-
-Usage: python verify.py [fresh_results.json]
-Recorded checks need no models. With a fresh run, every image must also match the
-recorded classification (and, if the run is deterministic on your machine, the payload bits).
-"""
+"""Check recorded results and optionally a user-supplied results file."""
+import hashlib
 import json
 import sys
 from pathlib import Path
 
+from demo import SCHEMA_CAPACITIES, classify, image_identity, payload_bits
+
 ROOT = Path(__file__).resolve().parent
+GATE = ROOT / 'results/gate-results.json'
+GATE_SHA256 = '5e33547cd9a8ad8cb230b9048455a107ff534983bdba28f0d1413c10474de17a'
 
 
-def load(p):
-    return json.loads(Path(p).read_text())
+def load(path):
+    return json.loads(Path(path).read_text())
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def verify(path):
+    raw = path.read_bytes()
+    rows = json.loads(raw)
+    require(isinstance(rows, list) and rows, f'{path}: expected a nonempty list of results')
+    keys = set()
+    checked = skipped = 0
+    historical_gate = hashlib.sha256(raw).hexdigest() == GATE_SHA256
+    require(path.resolve() != GATE or historical_gate, 'recorded gate digest changed')
+    absence_status = None if historical_gate else 'absent'
+    for row in rows:
+        key = row['key']
+        require(isinstance(key, str) and key and key not in keys, f'{path}: invalid or duplicate key {key!r}')
+        keys.add(key)
+        source, image_id = image_identity(key)
+        stored_id = row['id']
+        if historical_gate and type(stored_id) is int:
+            stored_id = str(stored_id)
+        require((row['source'], stored_id) == (source, image_id), f'{key}: source or ID disagrees with key')
+        expected = {role: payload_bits(key, role, SCHEMA_CAPACITIES[1]) for role in ('A', 'B')}
+        stages = row['stages']
+        require(isinstance(stages, dict) and set(stages) == {'clean', 'A', 'A_then_B'},
+                f'{key}: unexpected stage set')
+        reader_checks = {}
+        for name, stage in stages.items():
+            label = f'{key}/{name}'
+            payload, valid = stage['payload'], stage['ecc_valid']
+            require(type(valid) is bool and isinstance(payload, str), f'{label}: invalid ECC flag or payload')
+            computed = classify(payload, valid, expected)
+            require(computed == stage['classification'], f'{label}: classification disagrees with payload and ECC flag')
+            expected_label = {'A': 'A', 'A_then_B': 'B'}.get(name)
+            if expected_label:
+                require(computed == expected_label, f'{label}: expected exact {expected_label} payload')
+            elif historical_gate:
+                clean_label = 'other' if key == 'div2k-881' else 'missing'
+                require(computed == clean_label, f'{label}: expected {clean_label} clean control')
+            else:
+                require(computed in ('missing', 'other'), f'{label}: clean control matched a registered payload')
+            if valid:
+                schema = stage['schema']
+                require(type(schema) is int and schema in SCHEMA_CAPACITIES and
+                        len(payload) == SCHEMA_CAPACITIES[schema] and set(payload) <= {'0', '1'},
+                        f'{label}: binary ECC-valid payload does not match schema')
+            require(stage['c2patool_active_manifest'] is None, f'{label}: c2patool returned an active manifest')
+            code = stage['c2patool_returncode']
+            status = stage.get('c2patool_status')
+            absent = type(code) is int and code == 1 and status == absence_status
+            skip = not historical_gate and code is None and (
+                status == 'skipped' or 'c2patool_status' not in stage)
+            require(absent or skip, f'{label}: c2patool did not establish manifest absence')
+            reader_checks[name] = absent
+        require(reader_checks['A'] == reader_checks['A_then_B'],
+                f'{key}: inconsistent c2patool checks on watermarked stages')
+        if reader_checks['A']:
+            checked += 1
+        else:
+            skipped += 1
+    if historical_gate:
+        require(len(rows) == 10, f'{path}: expected 10 gate images')
+    return len(rows), checked, skipped
+
+
+def verify_reader_controls(path):
+    records = load(path)
+    pin = load(ROOT / 'results/c2patool-hashes.json')
+    require(isinstance(records, list) and len(records) == 1, 'expected one recorded reader')
+    record = records[0]
+    require(record['passed'] is True and record['version'] == f"c2patool {pin['version']}",
+            'recorded reader controls failed or reader version changed')
+    signed, unsigned = record['signed'], record['unsigned']
+    require(signed['status'] == 'present' and type(signed['returncode']) is int
+            and signed['returncode'] == 0 and isinstance(signed['active_manifest'], str)
+            and bool(signed['active_manifest']) and signed['validation_state'] == 'Valid'
+            and any(status['code'] == 'signingCredential.untrusted' for status in signed['validation_status']),
+            'unexpected signed reader control')
+    require(unsigned['status'] == 'absent' and type(unsigned['returncode']) is int
+            and unsigned['returncode'] == 1 and unsigned.get('active_manifest') is None,
+            'unexpected unsigned reader control')
 
 
 def main():
-    rec = load(ROOT / 'results/gate-results.json')
-    assert len(rec) == 10 and len({r['key'] for r in rec}) == 10
-    for r in rec:
-        s = r['stages']
-        assert s['A']['classification'] == 'A' and s['A_then_B']['classification'] == 'B', r['key']
-        assert all(s[x]['c2patool_returncode'] == 1 and not s[x]['c2patool_active_manifest'] for x in ('A', 'A_then_B'))
+    verify_reader_controls(ROOT / 'results/reader-controls.json')
+    n, _, _ = verify(GATE)
     summ = load(ROOT / 'results/gate-summary.json')
-    assert summ['verdict'] == 'REVISE' and not summ['gate_passed']
-    print('recorded results OK: B after A->B 10/10, c2patool 0/10')
+    require(summ['verdict'] == 'REVISE' and summ['gate_passed'] is False, 'unexpected recorded gate verdict')
+    print(f'recorded gate OK: {n} images, c2patool reported no active manifest')
     if len(sys.argv) > 1:
-        by_key = {r['key']: r for r in rec}
-        fresh = load(sys.argv[1])
-        for r in fresh:
-            assert r['stages']['A']['classification'] == 'A', r['key']
-            assert r['stages']['A_then_B']['classification'] == 'B', r['key']
-            old = by_key.get(r['key'])
-            if old:
-                same = all(r['stages'][k]['payload'] == old['stages'][k]['payload'] for k in r['stages'])
-                print(r['key'], 'payloads identical to recorded run' if same else 'payload bits differ from recorded run (classification matches)')
-        print(f'fresh run OK: {len(fresh)} images, exact A after A, exact B after A then B')
+        path = Path(sys.argv[1])
+        n, checked, skipped = verify(path)
+        print(f'{path} OK: {n} images, exact A after A, exact B after A then B')
+        historical = hashlib.sha256(path.read_bytes()).hexdigest() == GATE_SHA256
+        qualifier = ' (historical, exit codes only)' if historical else ''
+        print(f'c2patool checked on {checked} images{qualifier}, skipped on {skipped}')
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise SystemExit(f'invalid results: {exc}') from None

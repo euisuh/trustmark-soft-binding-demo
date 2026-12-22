@@ -1,0 +1,17 @@
+| Source | ID | Clean ECC-valid | After A | After A then B | c2patool active manifest (image alone) |
+|---|---:|---|---|---|---|
+| diffusiondb | 226 | False | A | B | legacy: no active manifest reported |
+| diffusiondb | 756 | False | A | B | legacy: no active manifest reported |
+| diffusiondb | 466 | False | A | B | legacy: no active manifest reported |
+| diffusiondb | 216 | False | A | B | legacy: no active manifest reported |
+| diffusiondb | 250 | False | A | B | legacy: no active manifest reported |
+| div2k | 881 | True | A | B | legacy: no active manifest reported |
+| div2k | 865 | False | A | B | legacy: no active manifest reported |
+| div2k | 877 | False | A | B | legacy: no active manifest reported |
+| div2k | 805 | False | A | B | legacy: no active manifest reported |
+| div2k | 830 | False | A | B | legacy: no active manifest reported |
+
+diffusiondb: exact A after A 5/5; exact B after A then B 5/5
+diffusiondb: exact B after A then B 100% [100%, 100%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%
+div2k: exact A after A 5/5; exact B after A then B 5/5
+div2k: exact B after A then B 100% [100%, 100%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%
