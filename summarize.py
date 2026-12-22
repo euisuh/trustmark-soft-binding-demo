@@ -24,8 +24,12 @@ def main(path):
     print('|---|---:|---|---|---|---|')
     for r in results:
         s = r['stages']
+        last = s['A_then_B']
+        manifest = last['c2patool_active_manifest'] or last.get('c2patool_status')
+        if manifest == 'skipped' or last['c2patool_returncode'] is None:
+            manifest = 'not run'
         print(f"| {r['source']} | {r['id']} | {s['clean']['ecc_valid']} | {s['A']['classification']} | "
-              f"{s['A_then_B']['classification']} | {'not run' if s['A_then_B']['c2patool_returncode'] is None else s['A_then_B']['c2patool_active_manifest'] or 'none'} |")
+              f"{last['classification']} | {manifest or 'legacy: no active manifest reported'} |")
     print()
     for source in sorted({r['source'] for r in results}):
         rows = [r for r in results if r['source'] == source]

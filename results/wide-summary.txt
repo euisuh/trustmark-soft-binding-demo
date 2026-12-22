@@ -1,11 +1,7 @@
 $ python verify.py results/wide-results.json
-recorded results OK: B after A->B 10/10, c2patool 0/10
-diffusiondb-216 payloads identical to recorded run
-diffusiondb-226 payloads identical to recorded run
-diffusiondb-250 payloads identical to recorded run
-diffusiondb-466 payloads identical to recorded run
-diffusiondb-756 payloads identical to recorded run
-fresh run OK: 40 images, exact A after A, exact B after A then B
+recorded gate OK: 10 images, c2patool reported no active manifest
+results/wide-results.json OK: 40 images, exact A after A, exact B after A then B
+c2patool checked on 0 images, skipped on 40
 
 $ python summarize.py results/wide-results.json
 | Source | ID | Clean ECC-valid | After A | After A then B | c2patool active manifest (image alone) |

@@ -9,11 +9,17 @@ import argparse
 import hashlib
 import json
 import shutil
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
 
 REV = 'b8d0f99b3a58f59185e5d8a827c753d5ca5de340'
+# Git LFS object digests from the pinned dataset revision.
+SHARD_SHA256 = (
+    'ef84250fce94a744726ff654fd09f85753ce51ff9bfe5721f62ea91973bb6d17',
+    '64293d8e01eadcda906d9dc420bcd4de82ec7fe03e313b0fb89c7244e2f25404',
+)
 DDB_IDS = [226, 756, 466, 216, 250]
 DIV2K_IDS = [881, 865, 877, 805, 830]
 # Widened set: the five gate images plus 35 more drawn from the same 1,000-image CC0 subset.
@@ -21,24 +27,42 @@ EXTRA_DDB_IDS = sorted(__import__('random').Random(20261002).sample(sorted(set(r
 ROOT = Path(__file__).resolve().parent
 EXPECTED = {i['source'] + '-' + str(i['id']): i['pixel_sha256']
             for i in json.loads((ROOT / 'results/gate-inputs.json').read_text())}
+EXPECTED.update({i['key']: i['pixel_sha256']
+                 for i in json.loads((ROOT / 'results/wide-inputs.json').read_text())})
 
 
-def fetch(url, path):
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        print('download', url, flush=True)
-        with urllib.request.urlopen(url, timeout=180) as r, open(path, 'wb') as f:
+def sha256(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def fetch(url, path, expected_sha256):
+    if path.exists() and sha256(path) == expected_sha256:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    print('download', url, flush=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, suffix='.part', delete=False) as f:
+        part = Path(f.name)
+    try:
+        with urllib.request.urlopen(url, timeout=180) as r, part.open('wb') as f:
             shutil.copyfileobj(r, f, 1 << 20)
+        if sha256(part) != expected_sha256:
+            raise SystemExit(f'SHA-256 mismatch for {url}')
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
     return path
 
 
-def save(raw, key, out):
+def save(raw, key, out, allow_mismatch=False):
     import io
     from PIL import Image
     im = Image.open(io.BytesIO(raw)).convert('RGB')
     im.thumbnail((512, 512), Image.Resampling.LANCZOS)
     got = hashlib.sha256(im.tobytes()).hexdigest()
     if key in EXPECTED:
+        if got != EXPECTED[key] and not allow_mismatch:
+            raise SystemExit(f'{key}: pixel SHA-256 mismatch (expected {EXPECTED[key]}, got {got})')
         print(key, 'pixels match recorded run' if got == EXPECTED[key] else 'PIXELS DIFFER from recorded run')
     else:
         print(key, 'pixel_sha256', got)
@@ -51,22 +75,23 @@ def main():
     ap.add_argument('--cache', type=Path, default=Path('cache'))
     ap.add_argument('--div2k-zip', type=Path, default=None)
     ap.add_argument('--wide', action='store_true', help='also extract the 35 extra DiffusionDB images (40 total)')
+    ap.add_argument('--allow-mismatch', action='store_true', help='save images whose pixel hashes differ')
     args = ap.parse_args()
     ids = DDB_IDS + (EXTRA_DDB_IDS if args.wide else [])
     import pyarrow.parquet as pq
     args.out.mkdir(parents=True, exist_ok=True)
     start = 0
-    for shard in range(2):
+    for shard, digest in enumerate(SHARD_SHA256):
         url = f'https://huggingface.co/datasets/poloclub/diffusiondb/resolve/{REV}/2m_first_1k/train-{shard:05d}-of-00002.parquet'
-        table = pq.read_table(fetch(url, args.cache / f'diffusiondb-{shard}.parquet'), columns=['image'])
+        table = pq.read_table(fetch(url, args.cache / f'diffusiondb-{shard}.parquet', digest), columns=['image'])
         for i in ids:
             if start <= i < start + len(table):
-                save(table['image'][i - start].as_py()['bytes'], f'diffusiondb-{i}', args.out)
+                save(table['image'][i - start].as_py()['bytes'], f'diffusiondb-{i}', args.out, args.allow_mismatch)
         start += len(table)
     if args.div2k_zip:
         with zipfile.ZipFile(args.div2k_zip) as z:
             for i in DIV2K_IDS:
-                save(z.read(f'DIV2K_valid_HR/{i:04d}.png'), f'div2k-{i}', args.out)
+                save(z.read(f'DIV2K_valid_HR/{i:04d}.png'), f'div2k-{i}', args.out, args.allow_mismatch)
 
 
 if __name__ == '__main__':

@@ -7,9 +7,10 @@ Payload bits are derived from the image file stem, so the ten gate images
 import argparse
 import hashlib
 import json
-import subprocess
 import tempfile
 from pathlib import Path
+
+from inspect_manifest import probe
 
 SEED = 20261002
 
@@ -48,18 +49,6 @@ def payload_bits(key, role, capacity):
     return ''.join(f'{b:08b}' for b in raw)[:capacity]
 
 
-def c2patool(binary, path):
-    if not binary:
-        return None, None
-    run = subprocess.run([binary, str(path)], capture_output=True, text=True, timeout=90)
-    manifest = None
-    try:
-        manifest = json.loads(run.stdout).get('active_manifest')
-    except json.JSONDecodeError:
-        pass
-    return run.returncode, manifest
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--images', type=Path, default=Path('images'))
@@ -95,11 +84,15 @@ def main():
                 saved = Image.open(f).convert('RGB')
                 assert saved.size == x.size, (key, stage, saved.size, x.size)
                 payload, valid, schema = tm.decode(saved, MODE='binary')
-                rc, manifest = c2patool(args.c2patool, f)
+                check = probe(args.c2patool, f) if args.c2patool else {'status': 'skipped'}
                 stages[stage] = {'payload': payload, 'ecc_valid': bool(valid), 'schema': int(schema),
                                  'classification': classify(payload, valid, expected),
                                  'png_sha256': hashlib.sha256(f.read_bytes()).hexdigest(),
-                                 'c2patool_returncode': rc, 'c2patool_active_manifest': manifest}
+                                 'c2patool_returncode': check.get('returncode'),
+                                 'c2patool_active_manifest': check.get('active_manifest'),
+                                 'c2patool_status': check['status']}
+                if check['status'] == 'error':
+                    stages[stage]['c2patool_diagnostic'] = check
                 if stage != 'clean':
                     stages[stage]['psnr_db_vs_clean'] = psnr(saved, x)
                     stages[stage]['lpips_alex_vs_clean'] = lp(x, saved) if lp else None
@@ -111,8 +104,9 @@ def main():
     b = sum(r['stages']['A_then_B']['classification'] == 'B' for r in results)
     print(f'B recovered exactly after A then B: {b}/{n}')
     if args.c2patool:
-        found = sum(bool(r['stages']['A_then_B']['c2patool_active_manifest']) for r in results)
-        print(f'c2patool resolved a manifest from image alone: {found}/{n}')
+        statuses = [r['stages']['A_then_B']['c2patool_status'] for r in results]
+        print(f"c2patool after A then B: {statuses.count('present')} present, "
+              f"{statuses.count('absent')} absent, {statuses.count('error')} errors")
 
 
 if __name__ == '__main__':

@@ -1,20 +1,8 @@
 # TrustMark soft-binding demo
 
-A small, reproducible demonstration of two behaviours relevant to C2PA soft-binding resolution:
+A C2PA soft binding lets a downstream resolver look up a manifest using a signal such as a watermark. In this recorded TrustMark Q run, the decoder returned the second payload on all 40 DiffusionDB images. A resolver that uses only the decoded key would therefore look up B. The repository has no measurement of what a real consumer would display.
 
-1. With TrustMark 0.9.2 (Q model, BCH_5) on CPU, embedding payload A and then payload B into the same image still decodes B exactly. On the ten day-0 images this held 10/10 (`results/gate-results.json`).
-2. c2patool 0.27.22, given only the watermarked image, does not resolve a manifest from the watermark. It returned an active manifest on 0/10 images; on every watermarked image it exited with code 1 and no active manifest (`results/gate-results.json`, fields `c2patool_returncode` and `c2patool_active_manifest`).
-
-## What this is not
-
-This is a demonstration, not original research. It does not claim novelty and it is not an attack on any deployed system. Both behaviours are already described in prior work:
-
-- Bulychev et al., section 4 and Table 2, measure attacker-message recovery and ownership forgery against watermarks: <https://arxiv.org/html/2605.16796v1> (arXiv 2605.16796).
-- The TrustMark paper, section 4.4, compares overwriting with removal and re-embedding: <https://arxiv.org/html/2311.18297v1#S4.SS4> (arXiv 2311.18297).
-
-What this repository adds is a pinned, CPU-only reproduction and a concrete note that the released c2patool CLI does not perform watermark-to-manifest discovery on its own. That second point covers one tool at one version. Other consumers were not tested and their behaviour is unverified. A fuller discussion of consumers was out of scope here.
-
-It may be useful if you work on soft-binding resolution and want a small fixture: ten images, exact payloads, and a known-negative CLI result.
+The recorded c2patool 0.27.22 run reported no active manifest on 10/10 gate images. The CLI checks for C2PA manifests. Watermark-based lookup requires a resolver and a registry.
 
 ## Status
 
@@ -63,6 +51,17 @@ Embedding a second payload over the first lowers PSNR by about 3 dB on average a
 
 Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/bin/python demo.py --images images-wide --out run/wide-results.json` (about 5 minutes on CPU after downloads; LPIPS downloads the torchvision AlexNet weights on first use).
 
+## Scope and prior work
+
+This is a demonstration, not original research. It does not claim novelty and it is not an attack on any deployed system. Both behaviours are already described in prior work:
+
+- Bulychev et al., section 4 and Table 2, measure attacker-message recovery and ownership forgery against watermarks: <https://arxiv.org/html/2605.16796v1> (arXiv 2605.16796).
+- The TrustMark paper, section 4.4, compares overwriting with removal and re-embedding: <https://arxiv.org/html/2311.18297v1#S4.SS4> (arXiv 2311.18297).
+
+What this repository adds is a pinned, CPU-only reproduction and a concrete note that the released c2patool CLI does not perform watermark-to-manifest discovery on its own. That second point covers one tool at one version. Other consumers were not tested and their behaviour is unverified. A fuller discussion of consumers was out of scope here.
+
+It may be useful if you work on soft-binding resolution and want a small fixture: ten images, exact payloads, and a known-negative CLI result.
+
 ## Limitations of the gate run
 
 - Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
@@ -85,7 +84,7 @@ python3.11 -m venv .venv
 
 TrustMark downloads its Q checkpoints on first use (`results/model-hashes.json` lists the URLs, MD5 and SHA-256). Weights are not stored in this repository.
 
-Images. DiffusionDB is CC0; `prepare.py` downloads the two pinned parquet shards (about 290 MB each) from Hugging Face and extracts the five gate images:
+Images. DiffusionDB is CC0; `prepare.py` downloads the two pinned parquet shards (about 290 MB each) from Hugging Face, checks the SHA-256 of each cached or downloaded shard, and extracts the five gate images:
 
 ```
 .venv/bin/python prepare.py
@@ -97,7 +96,7 @@ DIV2K is licensed for academic research use, so it is not downloaded automatical
 .venv/bin/python prepare.py --div2k-zip path/to/DIV2K_valid_HR.zip
 ```
 
-`prepare.py` checks each converted image against the pixel hash recorded in `results/gate-inputs.json` and prints whether it matches. Any directory of PNGs also works with `demo.py`; use any images you have the right to process.
+`prepare.py` checks converted images against the hashes in `results/gate-inputs.json` and `results/wide-inputs.json`. Pixel mismatches stop preparation unless you pass `--allow-mismatch`. Use the prepared inputs for the demo.
 
 c2patool (optional). Download the 0.27.22 release for your platform from <https://github.com/contentauth/c2pa-rs/releases/tag/c2patool-v0.27.22>. For the macOS universal build the archive SHA-256 should be `d064ca72e599c74e5fdc2ed04b47d6cb62210a2b14db589d078c2ec27c98d3df` (`results/c2patool-hashes.json`). Without `--c2patool` the CLI check is skipped.
 
@@ -109,26 +108,31 @@ Run:
 .venv/bin/python summarize.py run/results.json
 ```
 
-Expected output (five DiffusionDB images, verified in a fresh environment):
+`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. The historical gate recorded exit codes and manifest fields only.
 
-```
-diffusiondb-216 {'clean': 'missing', 'A': 'A', 'A_then_B': 'B'}
-...
-B recovered exactly after A then B: 5/5
-c2patool resolved a manifest from image alone: 0/5
-recorded results OK: B after A->B 10/10, c2patool 0/10
-diffusiondb-216 payloads identical to recorded run
-...
-fresh run OK: 5 images, exact A after A, exact B after A then B
+## C2PA reader controls
+
+Use the official [c2patool release samples](https://github.com/contentauth/c2pa-rs/releases/tag/c2patool-v0.27.22) to compare reader versions independently of the watermark demo. Extract `sample/C.jpg` (signed) and `sample/image.jpg` (unsigned) from the release archive.
+
+```sh
+python inspect_manifest.py --reader /path/to/c2patool \
+  --signed sample/C.jpg --unsigned sample/image.jpg
 ```
 
-`python verify.py` with no argument checks only the recorded results and needs no models.
+Repeat `--reader` to compare c2patool executables. The command emits JSON and exits nonzero when any control fails. The signed control tests manifest discovery. Use the reader's validation fields to evaluate signer trust separately.
+
+| Reader | Signed sample | Unsigned sample |
+|---|---|---|
+| c2patool 0.27.22 | Active manifest found, signer untrusted | No claim found |
+
+Sample SHA-256 digests are `5f57bc22ad54aab1228874e831a6feb5514e5875307945c4e4b11aae6c53e8b7` for `C.jpg` and `f999fd78bfe8a83c96e468a078830ba94485bc1bc6fd086fb94a43bd29dd0f23` for `image.jpg`.
 
 ## Files
 
 - `demo.py`: embed A then B, decode from saved PNGs, run c2patool on the image alone.
 - `prepare.py`: fetch the gate images (DiffusionDB automatic, DIV2K from your own copy).
-- `summarize.py`, `verify.py`: table, bootstrap and assertions over a results file.
+- `summarize.py`, `verify.py`: tables, bootstrap estimates and result validation.
+- `inspect_manifest.py`: signed and unsigned C2PA reader controls.
 - `results/`: recorded day-0 output (`gate-results.json`, `gate-summary.json`, `gate-inputs.json`, `gate-run.json`, `environment.json`, `model-hashes.json`, `c2patool-hashes.json`) and the widened run (`wide-results.json`, `wide-inputs.json`, `wide-summary.txt`).
 
 ## Licence
@@ -137,7 +141,7 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs a syntax/undefined-name lint and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`, and fails if the regenerated widened-run output differs from the committed `results/wide-summary.txt`. These scripts use only the Python standard library. CI does not install torch or TrustMark, download weights or images, or rerun the demo.
+GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and `verify.py` / `summarize.py` on the recorded `results/gate-results.json` and `results/wide-results.json`, and fails if the regenerated widened-run output differs from the committed `results/wide-summary.txt`. These scripts use only the Python standard library. CI does not install torch or TrustMark, download weights or images, or rerun the demo.
 
 ## Citing
 
