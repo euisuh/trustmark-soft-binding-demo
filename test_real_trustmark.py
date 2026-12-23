@@ -19,12 +19,10 @@ class RealTrustMarkPinning(unittest.TestCase):
         good = ckpt.read_bytes()
         self.addCleanup(ckpt.write_bytes, good)
         ckpt.write_bytes(b'tampered')
-        with patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(b'tampered')):
-            with self.assertRaises(SystemExit):
-                demo.load_trustmark()
-        ckpt.write_bytes(b'tampered')
-        with patch.object(demo, 'fetch', lambda *a: None):  # download disabled: must exit before unpickling
-            with self.assertRaisesRegex(SystemExit, 'not matching pin'):
+        # Replacement download is also bad: must exit before the library unpickles anything.
+        with patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(b'tampered')), \
+                patch.object(trustmark.TrustMark, 'load_model', side_effect=AssertionError('loaded unverified file')):
+            with self.assertRaisesRegex(SystemExit, 'SHA-256 mismatch'):
                 demo.load_trustmark()
 
 
