@@ -7,6 +7,8 @@ Payload bits are derived from the image file stem, so the ten gate images
 import argparse
 import hashlib
 import json
+import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,6 +22,16 @@ SCHEMA_CAPACITIES = {0: 40, 1: 61, 2: 68, 3: 75}
 def image_identity(key):
     source, _, image_id = key.rpartition('-')
     return (source, image_id) if source and image_id.isascii() and image_id.isdecimal() else (key, '')
+
+
+def check_model_files(model_dir, pins):
+    """Exit unless every pinned Q-model file in model_dir matches its pinned digest."""
+    for name, pin in pins.items():
+        if '_rm_' in name:
+            continue
+        path = Path(model_dir) / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != pin['sha256']:
+            raise SystemExit(f'TrustMark model file missing or not matching pin: {path}')
 
 
 def load_trustmark():
@@ -37,8 +49,19 @@ def load_trustmark():
                 raise SystemExit(f'unpinned TrustMark model file: {path.name}')
             fetch(pin['url'], path, pin['sha256'])
 
-    return PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
-                           verbose=False, loadRemover=False)
+    # Checkpoints are pickles: verify (download or replace) the files before the library loads them,
+    # without relying on it calling the hook for files already on disk.
+    package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
+    model_dir = Path(package).parent / 'models' if package else None
+    if model_dir:
+        for name, pin in pins.items():
+            if '_rm_' not in name:
+                fetch(pin['url'], model_dir / name, pin['sha256'])
+    tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
+                         verbose=False, loadRemover=False)
+    if model_dir:  # second layer: the files the library actually used still match
+        check_model_files(model_dir, pins)
+    return tm
 
 
 def save_results(path, rows):
@@ -46,8 +69,9 @@ def save_results(path, rows):
     pending = Path(stream.name)
     try:
         with stream:
-            json.dump(rows, stream, indent=2, sort_keys=True)
+            json.dump(rows, stream, indent=2, sort_keys=True, allow_nan=False)
             stream.write('\n')
+        os.chmod(pending, 0o644)  # NamedTemporaryFile is 0600; keep results readable
         pending.replace(path)
     finally:
         pending.unlink(missing_ok=True)
@@ -62,17 +86,17 @@ def classify(payload, valid, expected):
 def psnr(a, b):
     import numpy as np
     mse = np.mean((np.asarray(a, dtype=np.float64) - np.asarray(b, dtype=np.float64)) ** 2)
-    return float('inf') if mse == 0 else float(10 * np.log10(255 ** 2 / mse))
+    return None if mse == 0 else float(10 * np.log10(255 ** 2 / mse))
 
 
 def lpips_fn():
-    """LPIPS (AlexNet, lpips 0.1.4 from requirements.txt), or None if the package is missing."""
+    """LPIPS (AlexNet, lpips 0.1.4 from requirements.txt). Exits if the package is missing."""
     try:
         import lpips
         import numpy as np
         import torch
-    except ImportError:
-        return None
+    except ImportError as exc:
+        raise SystemExit(f'lpips is required (pip install -r requirements.txt): {exc}') from None
     net = lpips.LPIPS(net='alex', verbose=False).eval()
 
     def dist(a, b):
@@ -104,7 +128,8 @@ def main():
     torch.set_num_threads(2)
     tm = load_trustmark()
     capacity = tm.schemaCapacity()
-    assert capacity == SCHEMA_CAPACITIES[1], capacity
+    if capacity != SCHEMA_CAPACITIES[1]:
+        raise SystemExit(f'unexpected TrustMark schema capacity {capacity}, expected {SCHEMA_CAPACITIES[1]}')
     lp = lpips_fn()
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +160,7 @@ def main():
                     stages[stage]['c2patool_diagnostic'] = check
                 if stage != 'clean':
                     stages[stage]['psnr_db_vs_clean'] = psnr(saved, x)
-                    stages[stage]['lpips_alex_vs_clean'] = lp(x, saved) if lp else None
+                    stages[stage]['lpips_alex_vs_clean'] = lp(x, saved)
             source, image_id = image_identity(key)
             results.append({'key': key, 'source': source, 'id': image_id, 'stages': stages})
             save_results(args.out, results)

@@ -55,7 +55,7 @@ class DemoTests(unittest.TestCase):
                        'trustmark': SimpleNamespace(TrustMark=StubTrustMark)}
             absent = subprocess.CompletedProcess([], 1, '', 'Error: No claim found')
             with patch.dict('sys.modules', modules), patch('sys.argv', args), patch('sys.stdout', io.StringIO()), \
-                    patch.object(demo, 'lpips_fn', return_value=None), patch.object(demo, 'psnr', return_value=40), \
+                    patch.object(demo, 'lpips_fn', return_value=lambda a, b: 0.01), patch.object(demo, 'psnr', return_value=40), \
                     patch.object(inspect_manifest, 'run_reader', return_value=absent):
                 demo.main()
                 self.assertEqual(verify.verify(out), (2, 0, 2))
@@ -86,7 +86,139 @@ class DemoTests(unittest.TestCase):
             self.assertFalse(path.exists())
 
 
+    def test_post_load_check_rejects_tampered_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'a.ckpt').write_bytes(b'good')
+            pins = {'a.ckpt': {'sha256': hashlib.sha256(b'good').hexdigest()}, 'x_rm_Q.ckpt': {'sha256': '0'}}
+            demo.check_model_files(tmp, pins)
+            (Path(tmp) / 'a.ckpt').write_bytes(b'evil')
+            with self.assertRaisesRegex(SystemExit, 'not matching pin'):
+                demo.check_model_files(tmp, pins)
+            (Path(tmp) / 'a.ckpt').unlink()
+            with self.assertRaisesRegex(SystemExit, 'not matching pin'):
+                demo.check_model_files(tmp, pins)
+
+    def test_model_files_verified_before_library_loads_them(self):
+        order = []
+
+        class Stub(StubTrustMark):
+            def __init__(self, **kwargs):
+                order.append('load')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'trustmark.py').write_text('')
+            mod = SimpleNamespace(TrustMark=Stub, __file__=str(Path(tmp) / 'trustmark.py'))
+            with patch.dict('sys.modules', {'trustmark': mod}), \
+                    patch.object(demo, 'fetch', lambda *a: order.append('fetch')), \
+                    patch.object(demo, 'check_model_files', lambda *a: order.append('check')):
+                demo.load_trustmark()
+        self.assertEqual(order[-2:], ['load', 'check'])
+        self.assertTrue(order[0] == 'fetch' and 'load' not in order[:-2])
+
+    def test_wide_ids_match_seeded_sample(self):
+        import random
+        seeded = sorted(random.Random(20261002).sample(sorted(set(range(1000)) - set(prepare.DDB_IDS)), 35))
+        self.assertEqual(prepare.EXTRA_DDB_IDS, seeded)
+
+    def test_summarize_reports_null_quality_rows(self):
+        rows = [{'stages': {s: {'psnr_db_vs_clean': v} for s in ('A', 'A_then_B')}} for v in (40.0, None, 42.0)]
+        out = io.StringIO()
+        with patch('sys.stdout', out):
+            summarize.quality(rows)
+        self.assertIn('A psnr_db_vs_clean: 1/3 rows null (identical image), excluded', out.getvalue())
+        self.assertIn('(n=2)', out.getvalue())
+
+    def test_summarize_null_lpips_means_not_measured(self):
+        rows = [{'stages': {s: {'lpips_alex_vs_clean': v} for s in ('A', 'A_then_B')}} for v in (0.1, None)]
+        out = io.StringIO()
+        with patch('sys.stdout', out):
+            summarize.quality(rows)
+        self.assertIn('A lpips_alex_vs_clean: 1/2 rows null (not measured), excluded', out.getvalue())
+
+    def test_verify_rejects_null_lpips(self):
+        rows = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
+        rows[0]['stages']['A']['lpips_alex_vs_clean'] = None
+        rows[0]['stages']['A_then_B']['lpips_alex_vs_clean'] = None
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'results.json'
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'lpips_alex_vs_clean is null'):
+                verify.verify(path)
+
+    def test_missing_lpips_exits(self):
+        with patch.dict('sys.modules', {'lpips': None}):
+            with self.assertRaisesRegex(SystemExit, 'lpips is required'):
+                demo.lpips_fn()
+
+    def test_results_file_is_world_readable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'r.json'
+            demo.save_results(path, [])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+
+    def test_resolver_overwrite_forgery_and_mitigation(self):
+        from resolver import Resolver
+        r = Resolver()
+        a, b = '1' * 61, '0' * 61
+        r.register(a, 'manifest-A', 1)
+        r.register(b, 'manifest-B', 2)  # attacker registers B, then overwrites image A with B
+        self.assertEqual(r.resolve(b), 'manifest-B')  # forged binding resolves
+        self.assertEqual(r.resolve('x'), None)
+        r.register(b, 'manifest-late', 3)
+        self.assertEqual(r.resolve_all(b), ['manifest-B', 'manifest-late'])  # conflict visible, earliest first
+
+    def test_psnr_is_none_for_identical_images(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy missing')
+        self.assertIsNone(demo.psnr([[1, 2]], [[1, 2]]))
+
+
 class VerificationTests(unittest.TestCase):
+    def write_rows(self, tmp, rows):
+        path = Path(tmp) / 'results.json'
+        path.write_text(json.dumps(rows))
+        return path
+
+    def test_negative_result_passes_unless_exact_required(self):
+        rows = copy.deepcopy(verify.load(verify.ROOT / 'results/wide-results.json')[:1])
+        stage = rows[0]['stages']['A_then_B']
+        stage.update(payload='0' * 61, ecc_valid=False, classification='missing')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self.write_rows(tmp, rows)
+            self.assertEqual(verify.verify(path)[0], 1)
+            with self.assertRaisesRegex(SystemExit, 'expected exact B'):
+                verify.verify(path, require_exact=True)
+
+    def test_wide_key_set_must_match_inputs(self):
+        wide = verify.ROOT / 'results/wide-results.json'
+        keys = {r['key'] for r in verify.load(wide)}
+        self.assertEqual(verify.verify(wide, True, keys)[0], 40)
+        with self.assertRaisesRegex(SystemExit, 'differ from'):
+            verify.verify(wide, True, keys - {sorted(keys)[0]})
+
+    def test_rejects_bad_quality_values(self):
+        good = verify.load(verify.ROOT / 'results/wide-results.json')[:2]
+        for reason, value in (('string', '40'), ('bool', True), ('missing-one-row', None)):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as tmp:
+                rows = copy.deepcopy(good)
+                for r in rows:
+                    r['stages']['A']['psnr_db_vs_clean'] = 40.0
+                if reason == 'missing-one-row':
+                    del rows[1]['stages']['A']['psnr_db_vs_clean']
+                else:
+                    rows[0]['stages']['A']['psnr_db_vs_clean'] = value
+                with self.assertRaises(SystemExit):
+                    verify.verify(self.write_rows(tmp, rows))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'results.json'
+            rows = copy.deepcopy(good[:1])
+            rows[0]['stages']['A']['psnr_db_vs_clean'] = 0
+            path.write_text(json.dumps(rows).replace('"psnr_db_vs_clean": 0', '"psnr_db_vs_clean": Infinity'))
+            with self.assertRaisesRegex(ValueError, 'non-finite'):
+                verify.verify(path)
+
     def test_recorded_payloads(self):
         self.assertEqual(verify.verify(verify.GATE), (10, 10, 0))
         self.assertEqual(verify.verify(verify.ROOT / 'results/wide-results.json'), (40, 0, 40))
