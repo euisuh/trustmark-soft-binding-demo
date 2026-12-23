@@ -32,7 +32,6 @@ jobs:
         run: |
           diff -B <(echo '$ python verify.py results/wide-results.json'; python verify.py results/wide-results.json; echo; echo '$ python summarize.py results/wide-results.json'; python summarize.py results/wide-results.json) <(grep -v '^# demo.py run:' results/wide-summary.txt)
   real-trustmark:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -41,6 +40,6 @@ jobs:
           python-version: "3.12"
       - name: pinning test against the real package
         run: |
-          pip install pillow==12.3.0 numpy torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          pip install pillow==12.3.0 numpy==2.4.6 torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           pip install trustmark==0.9.2
           python -m unittest -v test_real_trustmark

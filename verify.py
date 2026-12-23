@@ -28,7 +28,7 @@ def reject_constant(name):
 QUALITY = ('psnr_db_vs_clean', 'lpips_alex_vs_clean')
 
 
-def verify(path, require_exact=False):
+def verify(path, require_exact=False, wide_keys=None):
     """Integrity checks always run; exact A/B recovery is enforced for the historical gate or require_exact."""
     raw = path.read_bytes()
     rows = json.loads(raw, parse_constant=reject_constant)
@@ -92,6 +92,8 @@ def verify(path, require_exact=False):
             checked += 1
         else:
             skipped += 1
+    if wide_keys is not None:
+        require(keys == wide_keys, f'{path}: image keys differ from results/wide-inputs.json')
     require(all(len(seen) == 1 for seen in present.values()), f'{path}: quality fields present in only some rows')
     if historical_gate:
         require(len(rows) == 10, f'{path}: expected 10 gate images')
@@ -125,7 +127,10 @@ def main():
     args = [a for a in sys.argv[1:] if a != '--require-exact']
     if args:
         path = Path(args[0])
-        n, checked, skipped = verify(path, '--require-exact' in sys.argv)
+        wide_keys = None
+        if path.resolve() == ROOT / 'results/wide-results.json':
+            wide_keys = {i['key'] for i in load(ROOT / 'results/wide-inputs.json')}
+        n, checked, skipped = verify(path, '--require-exact' in sys.argv, wide_keys)
         exact = lambda stage, label: sum(r['stages'][stage]['classification'] == label for r in load(path))
         print(f"{path} OK: {n} images, exact A after A {exact('A', 'A')}/{n}, "
               f"exact B after A then B {exact('A_then_B', 'B')}/{n}")

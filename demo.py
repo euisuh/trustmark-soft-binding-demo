@@ -48,12 +48,18 @@ def load_trustmark():
                 raise SystemExit(f'unpinned TrustMark model file: {path.name}')
             fetch(pin['url'], path, pin['sha256'])
 
+    # Checkpoints are pickles: verify (download or replace) the files before the library loads them,
+    # without relying on it calling the hook for files already on disk.
+    package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
+    model_dir = Path(package).parent / 'models' if package else None
+    if model_dir:
+        for name, pin in pins.items():
+            if '_rm_' not in name:
+                fetch(pin['url'], model_dir / name, pin['sha256'])
     tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
                          verbose=False, loadRemover=False)
-    # Do not rely on the library calling the hook for files already on disk.
-    package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
-    if package:
-        check_model_files(Path(package).parent / 'models', pins)
+    if model_dir:  # second layer: the files the library actually used still match
+        check_model_files(model_dir, pins)
     return tm
 
 

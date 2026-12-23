@@ -50,7 +50,13 @@ def quality(results):
     for stage in ('A', 'A_then_B'):
         for metric in ('psnr_db_vs_clean', 'lpips_alex_vs_clean'):
             v = [r['stages'][stage].get(metric) for r in results]
-            if any(x is None for x in v):
+            if all(x is None for x in v) and not any(metric in r['stages'][stage] for r in results):
+                continue  # results file predates quality fields
+            nulls = sum(x is None for x in v)
+            if nulls:
+                print(f'{stage} {metric}: {nulls}/{len(v)} rows null (identical image), excluded')
+                v = [x for x in v if x is not None]
+            if not v:
                 continue
             m, lo, hi = bootstrap(v)
             print(f'{stage} {metric}: mean {m:.4f}, SD {statistics.stdev(v) if len(v) > 1 else float("nan"):.4f}, median {statistics.median(v):.4f}, '

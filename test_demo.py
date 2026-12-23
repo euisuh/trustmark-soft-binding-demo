@@ -98,6 +98,36 @@ class DemoTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, 'not matching pin'):
                 demo.check_model_files(tmp, pins)
 
+    def test_model_files_verified_before_library_loads_them(self):
+        order = []
+
+        class Stub(StubTrustMark):
+            def __init__(self, **kwargs):
+                order.append('load')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'trustmark.py').write_text('')
+            mod = SimpleNamespace(TrustMark=Stub, __file__=str(Path(tmp) / 'trustmark.py'))
+            with patch.dict('sys.modules', {'trustmark': mod}), \
+                    patch.object(demo, 'fetch', lambda *a: order.append('fetch')), \
+                    patch.object(demo, 'check_model_files', lambda *a: order.append('check')):
+                demo.load_trustmark()
+        self.assertEqual(order[-2:], ['load', 'check'])
+        self.assertTrue(order[0] == 'fetch' and 'load' not in order[:-2])
+
+    def test_wide_ids_match_seeded_sample(self):
+        import random
+        seeded = sorted(random.Random(20261002).sample(sorted(set(range(1000)) - set(prepare.DDB_IDS)), 35))
+        self.assertEqual(prepare.EXTRA_DDB_IDS, seeded)
+
+    def test_summarize_reports_null_quality_rows(self):
+        rows = [{'stages': {s: {'psnr_db_vs_clean': v} for s in ('A', 'A_then_B')}} for v in (40.0, None, 42.0)]
+        out = io.StringIO()
+        with patch('sys.stdout', out):
+            summarize.quality(rows)
+        self.assertIn('A psnr_db_vs_clean: 1/3 rows null (identical image), excluded', out.getvalue())
+        self.assertIn('(n=2)', out.getvalue())
+
     def test_psnr_is_none_for_identical_images(self):
         try:
             import numpy  # noqa: F401
@@ -121,6 +151,13 @@ class VerificationTests(unittest.TestCase):
             self.assertEqual(verify.verify(path)[0], 1)
             with self.assertRaisesRegex(SystemExit, 'expected exact B'):
                 verify.verify(path, require_exact=True)
+
+    def test_wide_key_set_must_match_inputs(self):
+        wide = verify.ROOT / 'results/wide-results.json'
+        keys = {r['key'] for r in verify.load(wide)}
+        self.assertEqual(verify.verify(wide, True, keys)[0], 40)
+        with self.assertRaisesRegex(ValueError, 'differ from'):
+            verify.verify(wide, True, keys - {sorted(keys)[0]})
 
     def test_rejects_bad_quality_values(self):
         good = verify.load(verify.ROOT / 'results/wide-results.json')[:2]

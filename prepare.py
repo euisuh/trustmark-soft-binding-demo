@@ -23,12 +23,14 @@ SHARD_SHA256 = (
 DDB_IDS = [226, 756, 466, 216, 250]
 DIV2K_IDS = [881, 865, 877, 805, 830]
 # Widened set: the five gate images plus 35 more drawn from the same 1,000-image CC0 subset.
-EXTRA_DDB_IDS = sorted(__import__('random').Random(20261002).sample(sorted(set(range(1000)) - set(DDB_IDS)), 35))
 ROOT = Path(__file__).resolve().parent
+_WIDE = json.loads((ROOT / 'results/wide-inputs.json').read_text())
+# Recorded set (results/wide-inputs.json); test_demo asserts it equals the seeded sample.
+EXTRA_DDB_IDS = sorted(int(i['key'].rpartition('-')[2]) for i in _WIDE if i['key'].startswith('diffusiondb-')
+                       and int(i['key'].rpartition('-')[2]) not in DDB_IDS)
 GATE_INPUTS = {f"{i['source']}-{i['id']}": i
                for i in json.loads((ROOT / 'results/gate-inputs.json').read_text())}
-EXPECTED = {i['key']: i['pixel_sha256']
-            for i in json.loads((ROOT / 'results/wide-inputs.json').read_text())}
+EXPECTED = {i['key']: i['pixel_sha256'] for i in _WIDE}
 EXPECTED.update({key: i['pixel_sha256'] for key, i in GATE_INPUTS.items()})
 MAX_DIV2K_BYTES = 32 * 1024 * 1024
 

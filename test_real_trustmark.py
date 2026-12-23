@@ -16,11 +16,14 @@ class RealTrustMarkPinning(unittest.TestCase):
         demo.load_trustmark()  # downloads and verifies the real pinned files
         ckpt = Path(trustmark.__file__).parent / 'models' / 'decoder_Q.ckpt'
         self.assertTrue(ckpt.is_file(), ckpt)
+        good = ckpt.read_bytes()
+        self.addCleanup(ckpt.write_bytes, good)
         ckpt.write_bytes(b'tampered')
         with patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(b'tampered')):
             with self.assertRaises(SystemExit):
                 demo.load_trustmark()
-        with patch.object(demo, 'fetch', lambda *a: None):  # hook disabled: post-load check must catch it
+        ckpt.write_bytes(b'tampered')
+        with patch.object(demo, 'fetch', lambda *a: None):  # download disabled: must exit before unpickling
             with self.assertRaisesRegex(SystemExit, 'not matching pin'):
                 demo.load_trustmark()
 
