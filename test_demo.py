@@ -156,7 +156,7 @@ class VerificationTests(unittest.TestCase):
         wide = verify.ROOT / 'results/wide-results.json'
         keys = {r['key'] for r in verify.load(wide)}
         self.assertEqual(verify.verify(wide, True, keys)[0], 40)
-        with self.assertRaisesRegex(ValueError, 'differ from'):
+        with self.assertRaisesRegex(SystemExit, 'differ from'):
             verify.verify(wide, True, keys - {sorted(keys)[0]})
 
     def test_rejects_bad_quality_values(self):
