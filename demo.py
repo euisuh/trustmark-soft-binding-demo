@@ -7,6 +7,7 @@ Payload bits are derived from the image file stem, so the ten gate images
 import argparse
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -70,6 +71,7 @@ def save_results(path, rows):
         with stream:
             json.dump(rows, stream, indent=2, sort_keys=True, allow_nan=False)
             stream.write('\n')
+        os.chmod(pending, 0o644)  # NamedTemporaryFile is 0600; keep results readable
         pending.replace(path)
     finally:
         pending.unlink(missing_ok=True)
@@ -88,13 +90,13 @@ def psnr(a, b):
 
 
 def lpips_fn():
-    """LPIPS (AlexNet, lpips 0.1.4 from requirements.txt), or None if the package is missing."""
+    """LPIPS (AlexNet, lpips 0.1.4 from requirements.txt). Exits if the package is missing."""
     try:
         import lpips
         import numpy as np
         import torch
-    except ImportError:
-        return None
+    except ImportError as exc:
+        raise SystemExit(f'lpips is required (pip install -r requirements.txt): {exc}') from None
     net = lpips.LPIPS(net='alex', verbose=False).eval()
 
     def dist(a, b):
@@ -126,7 +128,8 @@ def main():
     torch.set_num_threads(2)
     tm = load_trustmark()
     capacity = tm.schemaCapacity()
-    assert capacity == SCHEMA_CAPACITIES[1], capacity
+    if capacity != SCHEMA_CAPACITIES[1]:
+        raise SystemExit(f'unexpected TrustMark schema capacity {capacity}, expected {SCHEMA_CAPACITIES[1]}')
     lp = lpips_fn()
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -157,7 +160,7 @@ def main():
                     stages[stage]['c2patool_diagnostic'] = check
                 if stage != 'clean':
                     stages[stage]['psnr_db_vs_clean'] = psnr(saved, x)
-                    stages[stage]['lpips_alex_vs_clean'] = lp(x, saved) if lp else None
+                    stages[stage]['lpips_alex_vs_clean'] = lp(x, saved)
             source, image_id = image_identity(key)
             results.append({'key': key, 'source': source, 'id': image_id, 'stages': stages})
             save_results(args.out, results)

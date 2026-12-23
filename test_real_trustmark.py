@@ -46,6 +46,10 @@ class RealTrustMarkPinning(unittest.TestCase):
             stages = json.loads(out.read_text())[0]['stages']
             self.assertEqual(stages['A']['classification'], 'A')
             self.assertEqual(stages['A_then_B']['classification'], 'B')
+            for stage in ('A', 'A_then_B'):
+                lp = stages[stage]['lpips_alex_vs_clean']
+                self.assertIsInstance(lp, float)
+                self.assertTrue(0 < lp < 1, lp)
             verify.verify(out, require_exact=True)
 
 

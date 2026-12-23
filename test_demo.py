@@ -55,7 +55,7 @@ class DemoTests(unittest.TestCase):
                        'trustmark': SimpleNamespace(TrustMark=StubTrustMark)}
             absent = subprocess.CompletedProcess([], 1, '', 'Error: No claim found')
             with patch.dict('sys.modules', modules), patch('sys.argv', args), patch('sys.stdout', io.StringIO()), \
-                    patch.object(demo, 'lpips_fn', return_value=None), patch.object(demo, 'psnr', return_value=40), \
+                    patch.object(demo, 'lpips_fn', return_value=lambda a, b: 0.01), patch.object(demo, 'psnr', return_value=40), \
                     patch.object(inspect_manifest, 'run_reader', return_value=absent):
                 demo.main()
                 self.assertEqual(verify.verify(out), (2, 0, 2))
@@ -127,6 +127,45 @@ class DemoTests(unittest.TestCase):
             summarize.quality(rows)
         self.assertIn('A psnr_db_vs_clean: 1/3 rows null (identical image), excluded', out.getvalue())
         self.assertIn('(n=2)', out.getvalue())
+
+    def test_summarize_null_lpips_means_not_measured(self):
+        rows = [{'stages': {s: {'lpips_alex_vs_clean': v} for s in ('A', 'A_then_B')}} for v in (0.1, None)]
+        out = io.StringIO()
+        with patch('sys.stdout', out):
+            summarize.quality(rows)
+        self.assertIn('A lpips_alex_vs_clean: 1/2 rows null (not measured), excluded', out.getvalue())
+
+    def test_verify_rejects_null_lpips(self):
+        rows = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
+        rows[0]['stages']['A']['lpips_alex_vs_clean'] = None
+        rows[0]['stages']['A_then_B']['lpips_alex_vs_clean'] = None
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'results.json'
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'lpips_alex_vs_clean is null'):
+                verify.verify(path)
+
+    def test_missing_lpips_exits(self):
+        with patch.dict('sys.modules', {'lpips': None}):
+            with self.assertRaisesRegex(SystemExit, 'lpips is required'):
+                demo.lpips_fn()
+
+    def test_results_file_is_world_readable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'r.json'
+            demo.save_results(path, [])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
+
+    def test_resolver_overwrite_forgery_and_mitigation(self):
+        from resolver import Resolver
+        r = Resolver()
+        a, b = '1' * 61, '0' * 61
+        r.register(a, 'manifest-A', 1)
+        r.register(b, 'manifest-B', 2)  # attacker registers B, then overwrites image A with B
+        self.assertEqual(r.resolve(b), 'manifest-B')  # forged binding resolves
+        self.assertEqual(r.resolve('x'), None)
+        r.register(b, 'manifest-late', 3)
+        self.assertEqual(r.resolve_all(b), ['manifest-B', 'manifest-late'])  # conflict visible, earliest first
 
     def test_psnr_is_none_for_identical_images(self):
         try:

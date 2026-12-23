@@ -54,7 +54,8 @@ def quality(results):
                 continue  # results file predates quality fields
             nulls = sum(x is None for x in v)
             if nulls:
-                print(f'{stage} {metric}: {nulls}/{len(v)} rows null (identical image), excluded')
+                reason = 'identical image' if metric == 'psnr_db_vs_clean' else 'not measured'
+                print(f'{stage} {metric}: {nulls}/{len(v)} rows null ({reason}), excluded')
                 v = [x for x in v if x is not None]
             if not v:
                 continue

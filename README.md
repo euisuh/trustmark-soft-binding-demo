@@ -87,7 +87,7 @@ python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-On Linux, install the pinned CPU wheels before installing `requirements.txt`. The Linux CPU run is untested. [PyTorch installation guide](https://pytorch.org/get-started/locally/)
+On Linux, install the pinned CPU wheels before installing `requirements.txt`. The `real-trustmark` CI job installs exactly this recipe on Linux CPU and runs a one-image synthetic A-then-B smoke test; the full 40-image run is not recorded on Linux. [PyTorch installation guide](https://pytorch.org/get-started/locally/)
 
 ```sh
 python3.11 -m venv .venv
@@ -123,9 +123,9 @@ Run:
 
 For names like `my-photo-1.png`, the final numeric suffix is the image ID and the preceding text is the source. With no numeric suffix, the full stem is the source and the ID is empty. Each completed image atomically replaces the output JSON with the results so far. An interrupted run leaves its last complete checkpoint, which a new run replaces when it finishes its first image.
 
-`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. Integrity checks (schema, classification, key and ID, reader evidence, PSNR/LPIPS fields absent, null or finite) always run; `verify.py` reports exact A and exact B counts and only fails on missing recovery for the historical gate or with `--require-exact`. PSNR is stored as `null` for identical images.
+`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. Integrity checks (schema, classification, key and ID, reader evidence, PSNR/LPIPS fields absent, null or finite) always run; `verify.py` reports exact A and exact B counts and only fails on missing recovery for the historical gate or with `--require-exact`. PSNR is stored as `null` for identical images. LPIPS is required: `demo.py` exits if `lpips` is missing, and `verify.py` rejects a null LPIPS on a watermarked stage.
 
-Before constructing the model, `demo.py` downloads or replaces any pinned Q-model file in the package's `models/` directory that does not match its SHA-256 pin, so no unverified checkpoint is unpickled; it re-hashes them again after loading. `verify.py results/wide-results.json` also requires the image keys to equal those in `results/wide-inputs.json`; `summarize.py` reports rows with null PSNR/LPIPS and excludes them from that metric. `test_real_trustmark.py` checks this against the real `trustmark==0.9.2`; it is skipped locally and runs in the `real-trustmark` CI job (weekly, manual, push and pull requests). The `models/` location is confirmed by [that job's run 51438949930](https://github.com/euisuh/trustmark-soft-binding-demo/actions/runs/51438949930). It also re-runs the A-then-B overwrite on a synthetic 256×256 image with the real model and runs the whole suite, including the PSNR test. The historical gate recorded exit codes and manifest fields only.
+Before constructing the model, `demo.py` downloads or replaces any pinned Q-model file in the package's `models/` directory that does not match its SHA-256 pin, so no unverified TrustMark checkpoint is unpickled (the torchvision AlexNet weights that LPIPS downloads are not hash-pinned; torch 2.14 loads them with `weights_only=True`); it re-hashes them again after loading. `verify.py results/wide-results.json` also requires the image keys to equal those in `results/wide-inputs.json`; `summarize.py` reports rows with null PSNR/LPIPS and excludes them from that metric. `test_real_trustmark.py` checks this against the real `trustmark==0.9.2`; it is skipped locally and runs in the `real-trustmark` CI job (weekly, manual, push and pull requests). The `models/` location is confirmed by [that job's run 51438949930](https://github.com/euisuh/trustmark-soft-binding-demo/actions/runs/51438949930). It also re-runs the A-then-B overwrite on a synthetic 256×256 image with the real model and runs the whole suite, including the PSNR test. The historical gate recorded exit codes and manifest fields only.
 
 ## C2PA reader controls
 
@@ -165,3 +165,7 @@ GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -
 
 Use [CITATION.cff](CITATION.cff) for repository citation metadata. Cite the exact revision you ran. The original gate and widened-run artifacts are available at a fixed revision. [Archived results at 8ec1032](https://github.com/euisuh/trustmark-soft-binding-demo/tree/8ec1032b1b5ac243c1c23a2fd38ba20c27491e9c/results)
 
+
+## Toy resolver
+
+`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns every candidate, earliest first, so a consumer can see conflicts. It does not use the real model and measures nothing about detection.

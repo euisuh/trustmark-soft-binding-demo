@@ -78,6 +78,8 @@ def verify(path, require_exact=False, wide_keys=None):
                 value = stage.get(metric)
                 require(value is None or (type(value) in (int, float) and math.isfinite(value)),
                         f'{label}: {metric} must be absent, null or a finite number')
+                require(value is not None or metric != 'lpips_alex_vs_clean' or name == 'clean' or metric not in stage,
+                        f'{label}: lpips_alex_vs_clean is null (LPIPS identical images give 0.0, null means not measured)')
             require(stage['c2patool_active_manifest'] is None, f'{label}: c2patool returned an active manifest')
             code = stage['c2patool_returncode']
             status = stage.get('c2patool_status')
