@@ -1,6 +1,6 @@
 $ python verify.py results/wide-results.json
 recorded gate OK: 10 images, c2patool reported no active manifest
-results/wide-results.json OK: 40 images, exact A after A, exact B after A then B
+results/wide-results.json OK: 40 images, exact A after A 40/40, exact B after A then B 40/40
 c2patool checked on 0 images, skipped on 40
 
 $ python summarize.py results/wide-results.json

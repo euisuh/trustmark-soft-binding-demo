@@ -1,6 +1,7 @@
 """Check recorded results and optionally a user-supplied results file."""
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -20,15 +21,25 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def verify(path):
+def reject_constant(name):
+    raise ValueError(f'non-finite JSON constant {name}')
+
+
+QUALITY = ('psnr_db_vs_clean', 'lpips_alex_vs_clean')
+
+
+def verify(path, require_exact=False):
+    """Integrity checks always run; exact A/B recovery is enforced for the historical gate or require_exact."""
     raw = path.read_bytes()
-    rows = json.loads(raw)
+    rows = json.loads(raw, parse_constant=reject_constant)
     require(isinstance(rows, list) and rows, f'{path}: expected a nonempty list of results')
     keys = set()
     checked = skipped = 0
     historical_gate = hashlib.sha256(raw).hexdigest() == GATE_SHA256
     require(path.resolve() != GATE or historical_gate, 'recorded gate digest changed')
     absence_status = None if historical_gate else 'absent'
+    require_exact = require_exact or historical_gate
+    present = {}
     for row in rows:
         key = row['key']
         require(isinstance(key, str) and key and key not in keys, f'{path}: invalid or duplicate key {key!r}')
@@ -50,18 +61,23 @@ def verify(path):
             computed = classify(payload, valid, expected)
             require(computed == stage['classification'], f'{label}: classification disagrees with payload and ECC flag')
             expected_label = {'A': 'A', 'A_then_B': 'B'}.get(name)
-            if expected_label:
+            if expected_label and require_exact:
                 require(computed == expected_label, f'{label}: expected exact {expected_label} payload')
-            elif historical_gate:
+            elif not expected_label and historical_gate:
                 clean_label = 'other' if key == 'div2k-881' else 'missing'
                 require(computed == clean_label, f'{label}: expected {clean_label} clean control')
-            else:
+            elif not expected_label:
                 require(computed in ('missing', 'other'), f'{label}: clean control matched a registered payload')
             if valid:
                 schema = stage['schema']
                 require(type(schema) is int and schema in SCHEMA_CAPACITIES and
                         len(payload) == SCHEMA_CAPACITIES[schema] and set(payload) <= {'0', '1'},
                         f'{label}: binary ECC-valid payload does not match schema')
+            for metric in QUALITY:
+                present.setdefault((name, metric), set()).add(metric in stage)
+                value = stage.get(metric)
+                require(value is None or (type(value) in (int, float) and math.isfinite(value)),
+                        f'{label}: {metric} must be absent, null or a finite number')
             require(stage['c2patool_active_manifest'] is None, f'{label}: c2patool returned an active manifest')
             code = stage['c2patool_returncode']
             status = stage.get('c2patool_status')
@@ -76,6 +92,7 @@ def verify(path):
             checked += 1
         else:
             skipped += 1
+    require(all(len(seen) == 1 for seen in present.values()), f'{path}: quality fields present in only some rows')
     if historical_gate:
         require(len(rows) == 10, f'{path}: expected 10 gate images')
     return len(rows), checked, skipped
@@ -105,10 +122,13 @@ def main():
     summ = load(ROOT / 'results/gate-summary.json')
     require(summ['verdict'] == 'REVISE' and summ['gate_passed'] is False, 'unexpected recorded gate verdict')
     print(f'recorded gate OK: {n} images, c2patool reported no active manifest')
-    if len(sys.argv) > 1:
-        path = Path(sys.argv[1])
-        n, checked, skipped = verify(path)
-        print(f'{path} OK: {n} images, exact A after A, exact B after A then B')
+    args = [a for a in sys.argv[1:] if a != '--require-exact']
+    if args:
+        path = Path(args[0])
+        n, checked, skipped = verify(path, '--require-exact' in sys.argv)
+        exact = lambda stage, label: sum(r['stages'][stage]['classification'] == label for r in load(path))
+        print(f"{path} OK: {n} images, exact A after A {exact('A', 'A')}/{n}, "
+              f"exact B after A then B {exact('A_then_B', 'B')}/{n}")
         historical = hashlib.sha256(path.read_bytes()).hexdigest() == GATE_SHA256
         qualifier = ' (historical, exit codes only)' if historical else ''
         print(f'c2patool checked on {checked} images{qualifier}, skipped on {skipped}')

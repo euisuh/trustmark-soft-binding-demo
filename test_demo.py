@@ -86,7 +86,63 @@ class DemoTests(unittest.TestCase):
             self.assertFalse(path.exists())
 
 
+    def test_post_load_check_rejects_tampered_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'a.ckpt').write_bytes(b'good')
+            pins = {'a.ckpt': {'sha256': hashlib.sha256(b'good').hexdigest()}, 'x_rm_Q.ckpt': {'sha256': '0'}}
+            demo.check_model_files(tmp, pins)
+            (Path(tmp) / 'a.ckpt').write_bytes(b'evil')
+            with self.assertRaisesRegex(SystemExit, 'not matching pin'):
+                demo.check_model_files(tmp, pins)
+            (Path(tmp) / 'a.ckpt').unlink()
+            with self.assertRaisesRegex(SystemExit, 'not matching pin'):
+                demo.check_model_files(tmp, pins)
+
+    def test_psnr_is_none_for_identical_images(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest('numpy missing')
+        self.assertIsNone(demo.psnr([[1, 2]], [[1, 2]]))
+
+
 class VerificationTests(unittest.TestCase):
+    def write_rows(self, tmp, rows):
+        path = Path(tmp) / 'results.json'
+        path.write_text(json.dumps(rows))
+        return path
+
+    def test_negative_result_passes_unless_exact_required(self):
+        rows = copy.deepcopy(verify.load(verify.ROOT / 'results/wide-results.json')[:1])
+        stage = rows[0]['stages']['A_then_B']
+        stage.update(payload='0' * 61, ecc_valid=False, classification='missing')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self.write_rows(tmp, rows)
+            self.assertEqual(verify.verify(path)[0], 1)
+            with self.assertRaisesRegex(SystemExit, 'expected exact B'):
+                verify.verify(path, require_exact=True)
+
+    def test_rejects_bad_quality_values(self):
+        good = verify.load(verify.ROOT / 'results/wide-results.json')[:2]
+        for reason, value in (('string', '40'), ('bool', True), ('missing-one-row', None)):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as tmp:
+                rows = copy.deepcopy(good)
+                for r in rows:
+                    r['stages']['A']['psnr_db_vs_clean'] = 40.0
+                if reason == 'missing-one-row':
+                    del rows[1]['stages']['A']['psnr_db_vs_clean']
+                else:
+                    rows[0]['stages']['A']['psnr_db_vs_clean'] = value
+                with self.assertRaises(SystemExit):
+                    verify.verify(self.write_rows(tmp, rows))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'results.json'
+            rows = copy.deepcopy(good[:1])
+            rows[0]['stages']['A']['psnr_db_vs_clean'] = 0
+            path.write_text(json.dumps(rows).replace('"psnr_db_vs_clean": 0', '"psnr_db_vs_clean": Infinity'))
+            with self.assertRaisesRegex(ValueError, 'non-finite'):
+                verify.verify(path)
+
     def test_recorded_payloads(self):
         self.assertEqual(verify.verify(verify.GATE), (10, 10, 0))
         self.assertEqual(verify.verify(verify.ROOT / 'results/wide-results.json'), (40, 0, 40))

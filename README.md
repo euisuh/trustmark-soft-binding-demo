@@ -123,7 +123,9 @@ Run:
 
 For names like `my-photo-1.png`, the final numeric suffix is the image ID and the preceding text is the source. With no numeric suffix, the full stem is the source and the ID is empty. Each completed image atomically replaces the output JSON with the results so far. An interrupted run leaves its last complete checkpoint, which a new run replaces when it finishes its first image.
 
-`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. The historical gate recorded exit codes and manifest fields only.
+`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. Integrity checks (schema, classification, key and ID, reader evidence, PSNR/LPIPS fields absent, null or finite) always run; `verify.py` reports exact A and exact B counts and only fails on missing recovery for the historical gate or with `--require-exact`. PSNR is stored as `null` for identical images.
+
+After loading, `demo.py` re-hashes the pinned TrustMark model files in the package's `models/` directory and exits on any mismatch, regardless of whether the library called the download hook. `test_real_trustmark.py` checks this against the real `trustmark==0.9.2`; it is skipped locally and runs in the `real-trustmark` CI job (weekly, manual, and on push). That job had not run when this was written, so the assumed `models/` location is unconfirmed. The historical gate recorded exit codes and manifest fields only.
 
 ## C2PA reader controls
 

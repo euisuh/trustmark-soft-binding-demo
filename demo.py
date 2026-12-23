@@ -7,6 +7,7 @@ Payload bits are derived from the image file stem, so the ten gate images
 import argparse
 import hashlib
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,6 +21,16 @@ SCHEMA_CAPACITIES = {0: 40, 1: 61, 2: 68, 3: 75}
 def image_identity(key):
     source, _, image_id = key.rpartition('-')
     return (source, image_id) if source and image_id.isascii() and image_id.isdecimal() else (key, '')
+
+
+def check_model_files(model_dir, pins):
+    """Exit unless every pinned Q-model file in model_dir matches its pinned digest."""
+    for name, pin in pins.items():
+        if '_rm_' in name:
+            continue
+        path = Path(model_dir) / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != pin['sha256']:
+            raise SystemExit(f'TrustMark model file missing or not matching pin: {path}')
 
 
 def load_trustmark():
@@ -37,8 +48,13 @@ def load_trustmark():
                 raise SystemExit(f'unpinned TrustMark model file: {path.name}')
             fetch(pin['url'], path, pin['sha256'])
 
-    return PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
-                           verbose=False, loadRemover=False)
+    tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
+                         verbose=False, loadRemover=False)
+    # Do not rely on the library calling the hook for files already on disk.
+    package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
+    if package:
+        check_model_files(Path(package).parent / 'models', pins)
+    return tm
 
 
 def save_results(path, rows):
@@ -46,7 +62,7 @@ def save_results(path, rows):
     pending = Path(stream.name)
     try:
         with stream:
-            json.dump(rows, stream, indent=2, sort_keys=True)
+            json.dump(rows, stream, indent=2, sort_keys=True, allow_nan=False)
             stream.write('\n')
         pending.replace(path)
     finally:
@@ -62,7 +78,7 @@ def classify(payload, valid, expected):
 def psnr(a, b):
     import numpy as np
     mse = np.mean((np.asarray(a, dtype=np.float64) - np.asarray(b, dtype=np.float64)) ** 2)
-    return float('inf') if mse == 0 else float(10 * np.log10(255 ** 2 / mse))
+    return None if mse == 0 else float(10 * np.log10(255 ** 2 / mse))
 
 
 def lpips_fn():
