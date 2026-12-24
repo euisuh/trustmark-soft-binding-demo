@@ -54,9 +54,12 @@ def load_trustmark():
     package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
     model_dir = Path(package).parent / 'models' if package else None
     if model_dir:
-        for name, pin in pins.items():
-            if '_rm_' not in name:
-                fetch(pin['url'], model_dir / name, pin['sha256'])
+        try:
+            for name, pin in pins.items():
+                if '_rm_' not in name:
+                    fetch(pin['url'], model_dir / name, pin['sha256'])
+        except OSError as exc:
+            raise SystemExit(f'model dir not writable: {model_dir} ({exc})') from None
     tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
                          verbose=False, loadRemover=False)
     if model_dir:  # second layer: the files the library actually used still match
@@ -112,7 +115,7 @@ def payload_bits(key, role, capacity):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--images', type=Path, default=Path('images'))
     ap.add_argument('--c2patool', default=None, help='path to c2patool 0.27.22 (optional)')
     ap.add_argument('--out', type=Path, default=Path('run/results.json'))

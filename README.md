@@ -1,9 +1,14 @@
 # TrustMark soft-binding demo
 
-Recorded CPU-only TrustMark Q results and signed/unsigned C2PA reader controls.
-c2patool 0.27.22 found the signed sample's embedded manifest and reported no claim for the unsigned sample.
+TrustMark is the invisible watermark that C2PA "soft binding" uses to find a manifest again after metadata is stripped: decode the ID from the pixels, look it up in a resolver. This repository shows that embedding a second payload over the first replaces it: B is decoded exactly after A then B in 40/40 DiffusionDB images, at a mean PSNR of about 40 dB, so a lookup resolves to whoever embedded last. c2patool 0.27.22 does not discover manifests from the image alone (it reported no claim for the unsigned sample), so the weak point is the resolver layer, not the CLI.
+
+Why it matters: a soft-binding resolver that trusts the decoded ID alone can be pointed at an attacker's manifest by re-embedding, with no visible change to the image.
+
+All numbers are recorded CPU-only TrustMark Q results plus signed/unsigned C2PA reader controls. This is a reproduction of known behaviour (see Scope and prior work), not a new attack.
 
 ## Quickstart
+
+These four commands need only the Python standard library and check the committed results; no install is needed. To re-run the embedding yourself, `pip install -r requirements.txt` (torch is large) and see "Reproduce" below.
 
 ```sh
 python verify.py
@@ -54,6 +59,10 @@ Quality versus the clean (resized) input, measured on the saved PNG. PSNR over R
 Embedding a second payload over the first lowers PSNR by about 3 dB on average and roughly doubles LPIPS, but B is still decoded exactly. This is one source (Stable Diffusion images, resized to fit 512x512) at WM_STRENGTH=1.0; other sources, strengths and sizes were not tested, and no attack or removal was applied.
 
 Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/bin/python demo.py --images images-wide --out run/wide-results.json` (about 5 minutes on CPU after downloads; LPIPS downloads the torchvision AlexNet weights on first use).
+
+## Toy resolver
+
+`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns every candidate, earliest first, so a consumer can see conflicts. `verify.py` also feeds the recorded decodes of every image to it (A registered first, B second) and requires the lookup after the overwrite to return B's manifest. It does not use the real model and measures nothing about detection.
 
 ## Scope and prior work
 
@@ -150,6 +159,8 @@ Both versions used the same 0.27.22 samples on macOS arm64. `python verify.py` c
 - `demo.py`: embed A then B, decode from saved PNGs, run c2patool on the image alone.
 - `prepare.py`: fetch the gate images (DiffusionDB automatic, DIV2K from your own copy).
 - `summarize.py`, `verify.py`: tables, bootstrap estimates and result validation.
+- `resolver.py`: toy manifest store keyed by decoded ID (see Toy resolver).
+- `test_demo.py`, `test_real_trustmark.py`: unit tests with stubbed TrustMark, and a model-pinning test against the real package (skipped without it).
 - `inspect_manifest.py`: signed and unsigned C2PA reader controls.
 - `results/`: recorded day-0 output (`gate-results.json`, `gate-summary.json`, `gate-inputs.json`, `gate-run.json`, `environment.json`, `model-hashes.json`, `c2patool-hashes.json`) and the widened run (`wide-results.json`, `wide-inputs.json`, `wide-summary.txt`).
 
@@ -159,13 +170,8 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and the recorded result and summary checks on Python 3.11–3.13. CI compares regenerated output with `results/gate-summary.txt` and `results/wide-summary.txt`. The demo integration test uses Pillow to round-trip PNGs and stubs TrustMark, torch, and the c2patool subprocess.
+GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and the recorded result and summary checks on Python 3.11–3.13. CI compares regenerated output with `results/gate-summary.txt` and `results/wide-summary.txt`, and a unit test checks that the README quality table matches `results/wide-summary.txt`. The `real-trustmark` job downloads checkpoints, so it runs on pull requests, the weekly schedule and manual dispatch (not plain pushes), with a 30-minute timeout. The demo integration test uses Pillow to round-trip PNGs and stubs TrustMark, torch, and the c2patool subprocess.
 
 ## Citing
 
 Use [CITATION.cff](CITATION.cff) for repository citation metadata. Cite the exact revision you ran. The original gate and widened-run artifacts are available at a fixed revision. [Archived results at 8ec1032](https://github.com/euisuh/trustmark-soft-binding-demo/tree/8ec1032b1b5ac243c1c23a2fd38ba20c27491e9c/results)
-
-
-## Toy resolver
-
-`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns every candidate, earliest first, so a consumer can see conflicts. It does not use the real model and measures nothing about detection.

@@ -167,6 +167,14 @@ class DemoTests(unittest.TestCase):
         r.register(b, 'manifest-late', 3)
         self.assertEqual(r.resolve_all(b), ['manifest-B', 'manifest-late'])  # conflict visible, earliest first
 
+    def test_unwritable_model_dir_exits_clearly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / '__init__.py'
+            modules = {'trustmark': SimpleNamespace(TrustMark=StubTrustMark, __file__=str(pkg))}
+            with patch.dict('sys.modules', modules), patch.object(demo, 'fetch', side_effect=PermissionError('denied')):
+                with self.assertRaisesRegex(SystemExit, 'model dir not writable: .*models'):
+                    demo.load_trustmark()
+
     def test_psnr_is_none_for_identical_images(self):
         try:
             import numpy  # noqa: F401
@@ -176,6 +184,67 @@ class DemoTests(unittest.TestCase):
 
 
 class VerificationTests(unittest.TestCase):
+    def run_demo_with_probe(self, check):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            images = Path(tmp) / 'images'
+            images.mkdir()
+            Image.new('RGB', (61, 1)).save(images / 'photo.png')
+            out = Path(tmp) / 'results.json'
+            args = ['demo.py', '--images', str(images), '--out', str(out), '--c2patool', 'reader']
+            modules = {'torch': SimpleNamespace(set_num_threads=lambda _: None),
+                       'trustmark': SimpleNamespace(TrustMark=StubTrustMark)}
+            with patch.dict('sys.modules', modules), patch('sys.argv', args), patch('sys.stdout', io.StringIO()), \
+                    patch.object(demo, 'lpips_fn', return_value=lambda a, b: 0.01), patch.object(demo, 'psnr', return_value=40), \
+                    patch.object(demo, 'probe', return_value=check):
+                demo.main()
+            return verify.load(out), self.write_rows(tmp, verify.load(out))
+
+    def test_c2patool_present_is_rejected(self):
+        present = {'status': 'present', 'returncode': 0, 'active_manifest': 'urn:c2pa:x'}
+        rows, _ = self.run_demo_with_probe(present)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, 'c2patool returned an active manifest'):
+                verify.verify(self.write_rows(tmp, rows))
+
+    def test_c2patool_error_is_stored_and_rejected(self):
+        error = {'status': 'error', 'returncode': 2, 'diagnostic': 'boom'}
+        rows, _ = self.run_demo_with_probe(error)
+        self.assertEqual(rows[0]['stages']['A']['c2patool_diagnostic'], error)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, 'c2patool did not establish manifest absence'):
+                verify.verify(self.write_rows(tmp, rows))
+
+    def test_require_exact_needs_path(self):
+        with patch('sys.argv', ['verify.py', '--require-exact']):
+            with self.assertRaisesRegex(SystemExit, 'needs a results path'):
+                verify.main()
+
+    def test_recorded_decodes_resolve_to_attacker_manifest(self):
+        rows = verify.load(verify.ROOT / 'results/wide-results.json')
+        verify.verify_lookup(rows)
+        bad = copy.deepcopy(rows[:1])
+        bad[0]['stages']['A_then_B']['payload'] = bad[0]['stages']['A']['payload']
+        with self.assertRaisesRegex(SystemExit, 'do not resolve A then B'):
+            verify.verify_lookup(bad)
+
+    def test_readme_quality_table_matches_recorded_summary(self):
+        import re
+        summary = (verify.ROOT / 'results/wide-summary.txt').read_text()
+        readme = (verify.ROOT / 'README.md').read_text()
+        names = {'psnr_db_vs_clean': ('PSNR (dB)', 2), 'lpips_alex_vs_clean': ('LPIPS', 4)}
+        stages = {'A': 'After A', 'A_then_B': 'After A then B'}
+        pattern = re.compile(r'^(A|A_then_B) (\w+): mean ([\d.]+), SD ([\d.]+), median ([\d.]+), min ([\d.]+), '
+                             r'max ([\d.]+), bootstrap 95% CI of mean \[([\d.]+), ([\d.]+)\]', re.M)
+        found = pattern.findall(summary)
+        self.assertEqual(len(found), 4)
+        for stage, metric, *nums in found:
+            label, digits = names[metric]
+            m, sd, med, lo, hi, ci_lo, ci_hi = (f'{float(x):.{digits}f}' for x in nums)
+            row = f'| {stages[stage]} | {label} | {m} | {sd} | {med} | {lo} | {hi} | [{ci_lo}, {ci_hi}] |'
+            self.assertIn(row, readme)
+
     def write_rows(self, tmp, rows):
         path = Path(tmp) / 'results.json'
         path.write_text(json.dumps(rows))
