@@ -12,6 +12,6 @@
 | div2k | 830 | False | A | B | legacy: no active manifest reported |
 
 diffusiondb: exact A after A 5/5; exact B after A then B 5/5
-diffusiondb: exact B after A then B 100% [100%, 100%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%
+diffusiondb: exact B after A then B 100%, Clopper-Pearson 95% CI [47.82%, 100.00%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%
 div2k: exact A after A 5/5; exact B after A then B 5/5
-div2k: exact B after A then B 100% [100%, 100%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%
+div2k: exact B after A then B 100%, Clopper-Pearson 95% CI [47.82%, 100.00%] (n=5); zero failures in n images has one-sided exact 95% upper bound 45.07%

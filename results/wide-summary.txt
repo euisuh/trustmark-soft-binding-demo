@@ -48,7 +48,7 @@ $ python summarize.py results/wide-results.json
 | diffusiondb | 95 | False | A | B | not run |
 
 diffusiondb: exact A after A 40/40; exact B after A then B 40/40
-diffusiondb: exact B after A then B 100% [100%, 100%] (n=40); zero failures in n images has one-sided exact 95% upper bound 7.22%
+diffusiondb: exact B after A then B 100%, Clopper-Pearson 95% CI [91.19%, 100.00%] (n=40); zero failures in n images has one-sided exact 95% upper bound 7.22%
 A psnr_db_vs_clean: mean 43.4586, SD 3.3580, median 42.3069, min 37.7791, max 50.5572, bootstrap 95% CI of mean [42.4681, 44.5140] (n=40)
 A lpips_alex_vs_clean: mean 0.0017, SD 0.0008, median 0.0014, min 0.0004, max 0.0036, bootstrap 95% CI of mean [0.0014, 0.0019] (n=40)
 A_then_B psnr_db_vs_clean: mean 40.3678, SD 2.8887, median 39.7322, min 35.0872, max 46.8340, bootstrap 95% CI of mean [39.5121, 41.2895] (n=40)

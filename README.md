@@ -34,7 +34,7 @@ Adapted from the [recorded output of `python summarize.py`](results/gate-summary
 | div2k | 805 | False | A | B | none | SIMULATED: B |
 | div2k | 830 | False | A | B | none | SIMULATED: B |
 
-Per stratum (5 images each): exact A after A, 100% [100%, 100%]; exact B after A then B, 100% [100%, 100%]. Intervals are image bootstrap, 5,000 resamples, seed 20261002.
+Per stratum (5 images each): exact A after A 5/5; exact B after A then B 5/5. With n=5 and no failures, the exact (Clopper-Pearson) 95% interval for the success rate is [47.82%, 100%], and the one-sided exact 95% upper bound on the failure rate is 45.07%: five images do not show the rate is near 100%.
 
 ## Widened run: 40 DiffusionDB images, with PSNR and LPIPS
 
@@ -62,7 +62,7 @@ Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/b
 
 ## Toy resolver
 
-`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns every candidate, earliest first, so a consumer can see conflicts. `verify.py` also feeds the recorded decodes of every image to it (A registered first, B second) and requires the lookup after the overwrite to return B's manifest. It does not use the real model and measures nothing about detection.
+`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns duplicate registrations of the *same* ID. `resolve_all` does not catch the overwrite, because A and B are different IDs. `resolve_checked(bits, fingerprint)` does: each registration stores a 64-bit perceptual difference hash (`dhash`, needs Pillow), and a lookup also returns earlier registrations under a different ID whose image hash is within Hamming distance `t` (default 10) of the queried image. `test_demo.py` exercises it on synthetic images (the recorded results carry no pixels), so it shows the mechanism, not a measured detection rate; detection and false-conflict rates on the DiffusionDB images are not measured yet. `verify.py` also feeds the recorded decodes to the plain resolver, but that only checks that distinct recorded payloads map to distinct manifests; it does not use the real model and measures nothing about detection.
 
 ## Scope and prior work
 
@@ -78,7 +78,7 @@ It may be useful if you work on soft-binding resolution and want a small fixture
 ## Limitations of the gate run
 
 - The original pilot used an internal day-0 gate for evaluating a real resolving consumer. No such consumer was available locally, so the pilot recorded `REVISE` and `gate_passed: false` in `results/gate-summary.json`. Consumer display, removal arms, and timestamp defenses remain unmeasured.
-- Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
+- Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). A bootstrap on five all-success images would give a degenerate [100%, 100%], so success rates use exact Clopper-Pearson intervals; the bootstrap is kept for PSNR and LPIPS only.
 - These are calibration-image gate diagnostics, not held-out inference.
 - The A-then-B versus A recovery difference (0 percentage points) is not an overwrite-versus-removal comparison.
 - One clean DIV2K image (881) decoded an ECC-valid payload that matches neither A nor B ("other" in the original log). No clean image matched a registered payload.

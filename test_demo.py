@@ -167,6 +167,26 @@ class DemoTests(unittest.TestCase):
         r.register(b, 'manifest-late', 3)
         self.assertEqual(r.resolve_all(b), ['manifest-B', 'manifest-late'])  # conflict visible, earliest first
 
+    def test_resolve_checked_detects_overwrite(self):
+        """A registered with the clean image, attacker registers B with the A-then-B image: querying B flags A."""
+        import random
+        from PIL import Image
+        from resolver import Resolver, dhash
+        rng = random.Random(1)
+        clean = Image.effect_noise((64, 64), 40).resize((256, 256))
+        marked = clean.point(lambda v: min(255, max(0, v + rng.choice((-2, 0, 2)))))  # small pixel change, like a watermark
+        other = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        a, b = '1' * 61, '0' * 61
+        r.register(a, 'manifest-A', 1, dhash(clean))
+        r.register(b, 'manifest-B', 2, dhash(marked))
+        r.register('c' * 61, 'manifest-C', 3, dhash(other))
+        manifest, conflicts = r.resolve_checked(b, dhash(marked))
+        self.assertEqual(manifest, 'manifest-B')  # forged binding still resolves ...
+        self.assertEqual(conflicts, ['manifest-A'])  # ... but the earlier look-alike registration is surfaced
+        self.assertEqual(r.resolve_all(b), ['manifest-B'])  # resolve_all alone sees no conflict
+        self.assertEqual(r.resolve_checked('c' * 61, dhash(other))[1], [])  # unrelated image: no false conflict
+
     def test_unwritable_model_dir_exits_clearly(self):
         with tempfile.TemporaryDirectory() as tmp:
             pkg = Path(tmp) / '__init__.py'
@@ -358,6 +378,13 @@ class VerificationTests(unittest.TestCase):
                                    ('11', True, 'other'), ('01', False, 'missing')]:
             self.assertEqual(classify(bits, valid, expected), label)
         self.assertEqual(bootstrap([1] * 5), (1, 1, 1))
+        lo, hi = summarize.clopper_pearson(5, 5)
+        self.assertAlmostEqual(lo, 0.025 ** 0.2, places=6)
+        self.assertEqual(hi, 1.0)
+        self.assertEqual(summarize.clopper_pearson(0, 5)[0], 0.0)
+        lo, hi = summarize.clopper_pearson(3, 10)  # known value 0.0667-0.6525
+        self.assertAlmostEqual(lo, 0.0667, places=3)
+        self.assertAlmostEqual(hi, 0.6525, places=3)
 
     def test_rejects_bad_identity_and_ecc_payload_length(self):
         good = verify.load(verify.ROOT / 'results/wide-results.json')[:1]

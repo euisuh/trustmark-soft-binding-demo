@@ -1,9 +1,10 @@
 """Print a per-image table and per-source bootstrap summary from a results file.
 
 Usage: python summarize.py [results/gate-results.json]
-Bootstrap: 5,000 paired image resamples, seed 20261002, percentile indices 124 and 4874.
+Success rates: Clopper-Pearson 95% interval. PSNR/LPIPS bootstrap: 5,000 paired image resamples, seed 20261002, percentile indices 124 and 4874.
 """
 import json
+import math
 import random
 import statistics
 import sys
@@ -16,6 +17,21 @@ def bootstrap(values):
     rng = random.Random(SEED)
     reps = sorted(statistics.mean(rng.choices(values, k=len(values))) for _ in range(5000))
     return statistics.mean(values), reps[124], reps[4874]
+
+
+def clopper_pearson(k, n, alpha=0.05):
+    """Exact two-sided binomial interval; bisection on the binomial tail, stdlib only."""
+    def tail(p, lo, hi):  # P(lo <= X <= hi)
+        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(lo, hi + 1))
+    def solve(f):  # f decreasing in p
+        a, b = 0.0, 1.0
+        for _ in range(60):
+            mid = (a + b) / 2
+            a, b = (mid, b) if f(mid) > 0 else (a, mid)
+        return a
+    lo = 0.0 if k == 0 else solve(lambda p: alpha / 2 - tail(p, k, n))
+    hi = 1.0 if k == n else solve(lambda p: tail(p, 0, k) - alpha / 2)
+    return lo, hi
 
 
 def main(path):
@@ -34,10 +50,10 @@ def main(path):
     for source in sorted({r['source'] for r in results}):
         rows = [r for r in results if r['source'] == source]
         b = [int(r['stages']['A_then_B']['classification'] == 'B') for r in rows]
-        m, lo, hi = bootstrap(b)
+        lo, hi = clopper_pearson(sum(b), len(b))
         a = [int(r['stages']['A']['classification'] == 'A') for r in rows]
         print(f'{source}: exact A after A {sum(a)}/{len(a)}; exact B after A then B {sum(b)}/{len(b)}')
-        summary = f'{source}: exact B after A then B {m:.0%} [{lo:.0%}, {hi:.0%}] (n={len(rows)})'
+        summary = f'{source}: exact B after A then B {sum(b) / len(b):.0%}, Clopper-Pearson 95% CI [{lo:.2%}, {hi:.2%}] (n={len(rows)})'
         if all(b):
             summary += f'; zero failures in n images has one-sided exact 95% upper bound {1 - 0.05 ** (1 / len(rows)):.2%}'
         print(summary)
