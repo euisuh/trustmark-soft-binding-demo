@@ -14,6 +14,7 @@ from pathlib import Path
 
 from inspect_manifest import probe
 from prepare import fetch
+from resolver import dhash
 
 SEED = 20261002
 SCHEMA_CAPACITIES = {0: 40, 1: 61, 2: 68, 3: 75}
@@ -58,8 +59,10 @@ def load_trustmark():
             for name, pin in pins.items():
                 if '_rm_' not in name:
                     fetch(pin['url'], model_dir / name, pin['sha256'])
-        except OSError as exc:
+        except PermissionError as exc:
             raise SystemExit(f'model dir not writable: {model_dir} ({exc})') from None
+        except OSError as exc:  # URLError and TimeoutError are OSErrors: report the download, not the directory
+            raise SystemExit(f'model download failed: {exc}') from None
     tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
                          verbose=False, loadRemover=False)
     if model_dir:  # second layer: the files the library actually used still match
@@ -155,6 +158,7 @@ def main():
                 check = probe(args.c2patool, f) if args.c2patool else {'status': 'skipped'}
                 stages[stage] = {'payload': payload, 'ecc_valid': bool(valid), 'schema': int(schema),
                                  'classification': classify(payload, valid, expected),
+                                 'dhash': f'{dhash(saved):016x}',
                                  'png_sha256': hashlib.sha256(f.read_bytes()).hexdigest(),
                                  'c2patool_returncode': check.get('returncode'),
                                  'c2patool_active_manifest': check.get('active_manifest'),

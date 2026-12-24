@@ -59,6 +59,22 @@ def main(path):
         print(summary)
 
     quality(results)
+    fingerprints(results)
+
+
+def fingerprints(results, t=10):
+    """resolve_checked rates at Hamming threshold t, for results files that carry dhash (demo.py adds it)."""
+    if not all('dhash' in r['stages'][s] for r in results for s in ('A', 'A_then_B')):
+        return
+    fp = {s: [int(r['stages'][s]['dhash'], 16) for r in results] for s in ('A', 'A_then_B')}
+    n = len(results)
+    hits = sum((a ^ b).bit_count() <= t for a, b in zip(fp['A'], fp['A_then_B']))
+    lo, hi = clopper_pearson(hits, n)
+    cross = [(a ^ b).bit_count() for i, a in enumerate(fp['A']) for j, b in enumerate(fp['A_then_B']) if i != j]
+    false = sum(d <= t for d in cross)
+    print(f'resolve_checked (dhash, t={t}): overwrite detected {hits}/{n}, Clopper-Pearson 95% CI [{lo:.2%}, {hi:.2%}]; '
+          f'false conflicts {false}/{len(cross)} cross-image pairs ({false / len(cross):.2%}), '
+          f'min cross-image distance {min(cross) if cross else "n/a"}')
 
 
 def quality(results):

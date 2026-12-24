@@ -181,11 +181,44 @@ class DemoTests(unittest.TestCase):
         r.register(a, 'manifest-A', 1, dhash(clean))
         r.register(b, 'manifest-B', 2, dhash(marked))
         r.register('c' * 61, 'manifest-C', 3, dhash(other))
-        manifest, conflicts = r.resolve_checked(b, dhash(marked))
+        manifest, own_at, conflicts = r.resolve_checked(b, dhash(marked))
         self.assertEqual(manifest, 'manifest-B')  # forged binding still resolves ...
-        self.assertEqual(conflicts, ['manifest-A'])  # ... but the earlier look-alike registration is surfaced
+        self.assertEqual((own_at, conflicts), (2, [(1, 'manifest-A')]))  # ... but the earlier look-alike is surfaced
         self.assertEqual(r.resolve_all(b), ['manifest-B'])  # resolve_all alone sees no conflict
-        self.assertEqual(r.resolve_checked('c' * 61, dhash(other))[1], [])  # unrelated image: no false conflict
+        self.assertEqual(r.resolve_checked('c' * 61, dhash(other))[2], [])  # unrelated image: no false conflict
+        self.assertEqual(r.resolve_checked('missing', dhash(other))[:2], (None, None))
+
+    def test_resolve_checked_reports_attacker_registered_first(self):
+        """Look-alikes are unfiltered: the caller sees the timestamps and decides who is the owner."""
+        from PIL import Image
+        from resolver import Resolver, dhash
+        img = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        r.register('0' * 61, 'attacker', 1, dhash(img))
+        r.register('1' * 61, 'owner', 5, dhash(img))
+        _, own_at, conflicts = r.resolve_checked('1' * 61, dhash(img))
+        self.assertEqual((own_at, conflicts), (5, [(1, 'attacker')]))  # conflict predates the queried registration
+
+    def test_resolve_checked_evaded_by_horizontal_flip(self):
+        """Known limit: dhash has no flip invariance, so a mirrored re-embed is not flagged."""
+        from PIL import Image, ImageOps
+        from resolver import Resolver, dhash
+        clean = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        r.register('1' * 61, 'manifest-A', 1, dhash(clean))
+        flipped = ImageOps.mirror(clean)
+        r.register('0' * 61, 'manifest-B', 2, dhash(flipped))
+        self.assertEqual(r.resolve_checked('0' * 61, dhash(flipped))[2], [])
+
+    def test_offline_model_download_is_not_reported_as_unwritable(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / '__init__.py'
+            modules = {'trustmark': SimpleNamespace(TrustMark=StubTrustMark, __file__=str(pkg))}
+            with patch.dict('sys.modules', modules), \
+                    patch.object(demo, 'fetch', side_effect=urllib.error.URLError('offline')):
+                with self.assertRaisesRegex(SystemExit, 'model download failed: .*offline'):
+                    demo.load_trustmark()
 
     def test_unwritable_model_dir_exits_clearly(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -248,6 +281,52 @@ class VerificationTests(unittest.TestCase):
         bad[0]['stages']['A_then_B']['payload'] = bad[0]['stages']['A']['payload']
         with self.assertRaisesRegex(SystemExit, 'do not resolve A then B'):
             verify.verify_lookup(bad)
+
+    def dhash_rows(self, a_to_b=2, other_dist=30):
+        """Two fake rows: A and A-then-B fingerprints differ by a_to_b bits; the two images differ by other_dist."""
+        rows = copy.deepcopy(verify.load(verify.ROOT / 'results/wide-results.json')[:2])
+        base = [0, (1 << other_dist) - 1]
+        for row, b in zip(rows, base):
+            for name, bits in (('clean', b), ('A', b), ('A_then_B', b ^ ((1 << a_to_b) - 1))):
+                row['stages'][name]['dhash'] = f'{bits:016x}'
+        return rows
+
+    def test_dhash_lookup_and_summary(self):
+        rows = self.dhash_rows()
+        verify.verify_lookup(rows)
+        output = io.StringIO()
+        with patch('sys.stdout', output):
+            summarize.fingerprints(rows)
+        self.assertIn('overwrite detected 2/2', output.getvalue())
+        self.assertIn('false conflicts 0/2', output.getvalue())
+
+    def test_dhash_lookup_fails_when_overwrite_not_detected(self):
+        with self.assertRaisesRegex(SystemExit, 'resolve_checked missed'):
+            verify.verify_lookup(self.dhash_rows(a_to_b=20))
+
+    def test_summary_omits_fingerprints_without_dhash(self):
+        output = io.StringIO()
+        with patch('sys.stdout', output):
+            summarize.fingerprints(verify.load(verify.ROOT / 'results/wide-results.json'))
+        self.assertEqual(output.getvalue(), '')
+
+    def test_dhash_must_be_hex(self):
+        rows = self.dhash_rows()
+        rows[0]['stages']['A']['dhash'] = 'xyz'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'r.json'
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'dhash must be 16'):
+                verify.verify(path)
+
+    def test_every_path_is_checked_and_unknown_flags_rejected(self):
+        wide = str(verify.ROOT / 'results/wide-results.json')
+        with patch('sys.argv', ['verify.py', wide, '/nonexistent.json']), patch('sys.stdout', io.StringIO()):
+            with self.assertRaises(OSError):  # __main__ turns this into exit 'invalid results: ...'
+                verify.main()
+        with patch('sys.argv', ['verify.py', '--bogus']), patch('sys.stderr', io.StringIO()):
+            with self.assertRaises(SystemExit):
+                verify.main()
 
     def test_readme_quality_table_matches_recorded_summary(self):
         import re

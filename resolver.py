@@ -29,15 +29,19 @@ class Resolver:
         return max(hits, key=lambda h: h[0])[1] if hits else None
 
     def resolve_checked(self, bits, fingerprint, t=10):
-        """Mitigation for the overwrite: returns (manifest for bits, earlier look-alike registrations).
+        """Mitigation for the overwrite: returns (manifest for bits, its registered_at, look-alike registrations).
 
-        Conflicts are registrations under a *different* ID whose image fingerprint is within Hamming
-        distance t of the query image, earliest first. Fingerprints come from dhash() at register time.
+        Look-alikes are registrations under a *different* ID whose image fingerprint is within Hamming
+        distance t of the query image, as [(registered_at, manifest)] earliest first. They are not filtered by
+        time: compare each timestamp with the queried one to see who registered first (an attacker can
+        register before the owner). Fingerprints come from dhash() at register time.
+        Limit: dhash has no flip or crop invariance, so a mirrored or cropped copy evades it.
         """
-        own = self.resolve(bits)
-        conflicts = sorted((at, m) for other, hits in self.store.items() if other != bits
-                           for at, m, fp in hits if fp is not None and (fp ^ fingerprint).bit_count() <= t)
-        return own, [m for _, m in conflicts]
+        hits = self.store.get(bits)
+        own_at, own, _ = max(hits, key=lambda h: h[0]) if hits else (None, None, None)
+        conflicts = sorted((at, m) for other, hs in self.store.items() if other != bits
+                           for at, m, fp in hs if fp is not None and (fp ^ fingerprint).bit_count() <= t)
+        return own, own_at, conflicts
 
     def resolve_all(self, bits):
         """Every registration under this exact ID, earliest first. Covers duplicate registration of the same ID only;
