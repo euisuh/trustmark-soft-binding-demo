@@ -39,6 +39,7 @@ def verify(path, require_exact=False, wide_keys=None):
     checked = skipped = 0
     historical_gate = hashlib.sha256(raw).hexdigest() == GATE_SHA256
     require(path.resolve() != GATE or historical_gate, 'recorded gate digest changed')
+    pin_version = load(ROOT / 'results/c2patool-hashes.json')['version']
     absence_status = None if historical_gate else 'absent'
     require_exact = require_exact or historical_gate
     present = {}
@@ -92,10 +93,15 @@ def verify(path, require_exact=False, wide_keys=None):
             code = stage['c2patool_returncode']
             status = stage.get('c2patool_status')
             absent = type(code) is int and code == 1 and status == absence_status
+            if absent and not historical_gate:
+                require(stage.get('c2patool_version') == f"c2patool {pin_version}",
+                        f'{label}: absence not recorded from pinned c2patool {pin_version}')
             skip = not historical_gate and code is None and (
                 status == 'skipped' or 'c2patool_status' not in stage)
             require(absent or skip, f'{label}: c2patool did not establish manifest absence')
             reader_checks[name] = absent
+        require(('dhash' in stages['A']) == ('dhash' in stages['A_then_B']),
+                f'{key}: dhash present on only one watermarked stage')
         require(reader_checks['A'] == reader_checks['A_then_B'],
                 f'{key}: inconsistent c2patool checks on watermarked stages')
         if reader_checks['A']:

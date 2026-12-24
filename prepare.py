@@ -40,7 +40,22 @@ def sha256(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def fetch(url, path, expected_sha256):
+class _Capped:
+    """Read-only wrapper that aborts once more than max_bytes (if set) has been read."""
+
+    def __init__(self, stream, max_bytes, url):
+        self.stream, self.left, self.url = stream, max_bytes, url
+
+    def read(self, n):
+        data = self.stream.read(n)
+        if self.left is not None:
+            self.left -= len(data)
+            if self.left < 0:
+                raise SystemExit(f'download exceeds size limit: {self.url}')
+        return data
+
+
+def fetch(url, path, expected_sha256, max_bytes=None):
     if path.exists() and sha256(path) == expected_sha256:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +64,7 @@ def fetch(url, path, expected_sha256):
         part = Path(f.name)
     try:
         with urllib.request.urlopen(url, timeout=180) as r, part.open('wb') as f:
-            shutil.copyfileobj(r, f, 1 << 20)
+            shutil.copyfileobj(_Capped(r, max_bytes, url), f, 1 << 20)
         if sha256(part) != expected_sha256:
             raise SystemExit(f'SHA-256 mismatch for {url}')
         part.replace(path)

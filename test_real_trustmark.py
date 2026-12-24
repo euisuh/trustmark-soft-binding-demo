@@ -51,6 +51,10 @@ class RealTrustMarkPinning(unittest.TestCase):
                 self.assertIsInstance(lp, float)
                 self.assertTrue(0 < lp < 1, lp)
             verify.verify(out, require_exact=True)
+            rows = json.loads(out.read_text())
+            verify.verify_lookup(rows)  # resolve_checked on pixels the real encoder produced
+            a, ab = stages['A']['dhash'], stages['A_then_B']['dhash']
+            self.assertLessEqual((int(a, 16) ^ int(ab, 16)).bit_count(), 10, 'default t=10 too small')
 
 
 if __name__ == '__main__':

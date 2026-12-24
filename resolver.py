@@ -19,8 +19,11 @@ class Resolver:
     def __init__(self):
         self.store = {}  # id -> [(registered_at, manifest)]
 
-    def register(self, bits, manifest, registered_at, fingerprint=None):
-        """fingerprint: optional dhash() of the registered image, used by resolve_checked."""
+    def register(self, bits, manifest, registered_at, fingerprint=None, image=None):
+        """image: the registered PIL image; the resolver computes its dhash itself (preferred, a client-supplied
+        fingerprint can be forged). fingerprint: precomputed dhash, for recorded results that carry no pixels."""
+        if image is not None:
+            fingerprint = dhash(image)
         self.store.setdefault(bits, []).append((registered_at, manifest, fingerprint))
 
     def resolve(self, bits):
@@ -28,7 +31,7 @@ class Resolver:
         hits = self.store.get(bits)
         return max(hits, key=lambda h: h[0])[1] if hits else None
 
-    def resolve_checked(self, bits, fingerprint, t=10):
+    def resolve_checked(self, bits, fingerprint=None, t=10, image=None):
         """Mitigation for the overwrite: returns (manifest for bits, its registered_at, look-alike registrations).
 
         Look-alikes are registrations under a *different* ID whose image fingerprint is within Hamming
@@ -37,10 +40,13 @@ class Resolver:
         register before the owner). Fingerprints come from dhash() at register time.
         Limit: dhash has no flip or crop invariance, so a mirrored or cropped copy evades it.
         """
+        if image is not None:
+            fingerprint = dhash(image)
         hits = self.store.get(bits)
         own_at, own, _ = max(hits, key=lambda h: h[0]) if hits else (None, None, None)
-        conflicts = sorted((at, m) for other, hs in self.store.items() if other != bits
-                           for at, m, fp in hs if fp is not None and (fp ^ fingerprint).bit_count() <= t)
+        conflicts = sorted(((at, m) for other, hs in self.store.items() if other != bits
+                            for at, m, fp in hs if fp is not None and (fp ^ fingerprint).bit_count() <= t),
+                           key=lambda h: h[0])
         return own, own_at, conflicts
 
     def resolve_all(self, bits):

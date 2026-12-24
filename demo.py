@@ -12,6 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import inspect_manifest
 from inspect_manifest import probe
 from prepare import fetch
 from resolver import dhash
@@ -48,7 +49,7 @@ def load_trustmark():
             pin = pins.get(path.name)
             if pin is None:
                 raise SystemExit(f'unpinned TrustMark model file: {path.name}')
-            fetch(pin['url'], path, pin['sha256'])
+            fetch(pin['url'], path, pin['sha256'], pin.get('bytes'))
 
     # Checkpoints are pickles: verify (download or replace) the files before the library loads them,
     # without relying on it calling the hook for files already on disk.
@@ -58,7 +59,7 @@ def load_trustmark():
         try:
             for name, pin in pins.items():
                 if '_rm_' not in name:
-                    fetch(pin['url'], model_dir / name, pin['sha256'])
+                    fetch(pin['url'], model_dir / name, pin['sha256'], pin.get('bytes'))
         except PermissionError as exc:
             raise SystemExit(f'model dir not writable: {model_dir} ({exc})') from None
         except OSError as exc:  # URLError and TimeoutError are OSErrors: report the download, not the directory
@@ -138,6 +139,9 @@ def main():
         raise SystemExit(f'unexpected TrustMark schema capacity {capacity}, expected {SCHEMA_CAPACITIES[1]}')
     lp = lpips_fn()
 
+    reader_version = None
+    if args.c2patool:
+        reader_version = inspect_manifest.run_reader(args.c2patool, '--version').stdout.strip()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     results = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -162,7 +166,8 @@ def main():
                                  'png_sha256': hashlib.sha256(f.read_bytes()).hexdigest(),
                                  'c2patool_returncode': check.get('returncode'),
                                  'c2patool_active_manifest': check.get('active_manifest'),
-                                 'c2patool_status': check['status']}
+                                 'c2patool_status': check['status'],
+                                 'c2patool_version': reader_version}
                 if check['status'] == 'error':
                     stages[stage]['c2patool_diagnostic'] = check
                 if stage != 'clean':

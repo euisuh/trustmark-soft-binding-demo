@@ -1,0 +1,7 @@
+# Direct dependencies. requirements.txt is the pip freeze of the recorded run.
+trustmark
+lpips
+torch
+torchvision
+pyarrow
+pillow
