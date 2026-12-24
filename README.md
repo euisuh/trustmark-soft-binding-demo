@@ -1,9 +1,16 @@
 # TrustMark soft-binding demo
 
-Recorded CPU-only TrustMark Q results and signed/unsigned C2PA reader controls.
-c2patool 0.27.22 found the signed sample's embedded manifest and reported no claim for the unsigned sample.
+[![ci](https://github.com/euisuh/trustmark-soft-binding-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/euisuh/trustmark-soft-binding-demo/actions/workflows/ci.yml)
+
+TrustMark is the invisible watermark that C2PA "soft binding" uses to find a manifest again after metadata is stripped: decode the ID from the pixels, look it up in a resolver. This repository shows that embedding a second payload over the first replaces it: B is decoded exactly after A then B in 40/40 DiffusionDB images, at a mean PSNR of about 40 dB, so a lookup resolves to whoever embedded last. c2patool 0.27.22 does not discover manifests from the image alone (it reported no claim for the unsigned sample), so the weak point is the resolver layer, not the CLI.
+
+Why it matters: a soft-binding resolver that trusts the decoded ID alone can be pointed at an attacker's manifest by re-embedding, with no visible change to the image.
+
+All numbers are recorded CPU-only TrustMark Q results plus signed/unsigned C2PA reader controls. This is a reproduction of known behaviour (see Scope and prior work), not a new attack.
 
 ## Quickstart
+
+These four commands need only the Python standard library and check the committed results; no install is needed. To re-run the embedding yourself, `pip install -r requirements.txt` (torch is large) and see "Reproduce" below.
 
 ```sh
 python verify.py
@@ -29,7 +36,7 @@ Adapted from the [recorded output of `python summarize.py`](results/gate-summary
 | div2k | 805 | False | A | B | none | SIMULATED: B |
 | div2k | 830 | False | A | B | none | SIMULATED: B |
 
-Per stratum (5 images each): exact A after A, 100% [100%, 100%]; exact B after A then B, 100% [100%, 100%]. Intervals are image bootstrap, 5,000 resamples, seed 20261002.
+Per stratum (5 images each): exact A after A 5/5; exact B after A then B 5/5. With n=5 and no failures, the exact (Clopper-Pearson) 95% interval for the success rate is [47.82%, 100%], and the one-sided exact 95% upper bound on the failure rate is 45.07%: five images do not show the rate is near 100%.
 
 ## Widened run: 40 DiffusionDB images, with PSNR and LPIPS
 
@@ -55,6 +62,13 @@ Embedding a second payload over the first lowers PSNR by about 3 dB on average a
 
 Reproduce: `.venv/bin/python prepare.py --wide --out images-wide`, then `.venv/bin/python demo.py --images images-wide --out run/wide-results.json` (about 5 minutes on CPU after downloads; LPIPS downloads the torchvision AlexNet weights on first use).
 
+## Toy resolver
+
+- **What it is:** `resolver.py` is a minimal manifest store keyed by decoded TrustMark ID, not the C2PA Soft Binding Resolution API. `test_demo.py` shows the overwrite forgery at lookup level: after B overwrites A, the image resolves to B's manifest. `resolve_all` only returns duplicate registrations of the *same* ID, so it misses the overwrite (A and B are different IDs).
+- **Mitigation:** `resolve_checked(bits, image=...)` computes a 64-bit difference hash (`dhash`, 8×8 grayscale, needs Pillow) of the queried image and returns `(manifest, registered_at, [(registered_at, manifest), ...])`: earlier registrations under a different ID whose hash is within Hamming distance `t` (default 10). Look-alikes are not time-filtered, so an attacker who registered first is visible by timestamp. `register(..., image=img)` hashes inside the resolver; a caller-supplied `fingerprint=` exists only for recorded results that carry no pixels and can be forged by a real client.
+- **Known limits:** `dhash` has no flip or crop invariance; `test_demo.py` shows a mirrored re-embed evades it. Treat it as a baseline, not a defence against an adaptive attacker.
+- **Measurement status:** `demo.py` records a `dhash` per stage; `verify.py` then requires `resolve_checked` to surface manifest-A for every recorded A-then-B image, and requires `dhash` on both watermarked stages of a row or neither. `summarize.py` prints the detection rate and cross-image false-conflict rate at t=10. The committed `results/wide-results.json` predates the field, so those rates are **not measured yet**: re-run `demo.py` on the 40 images (about 5 minutes on CPU, needs `trustmark`) and commit the result. `test_real_trustmark.py` runs `resolve_checked` and checks the t=10 distance on real encoder output in CI. Pass several results files to `verify.py`; every path is checked.
+
 ## Scope and prior work
 
 This is a demonstration, not original research. It does not claim novelty and it is not an attack on any deployed system. Both behaviours are already described in prior work:
@@ -69,7 +83,7 @@ It may be useful if you work on soft-binding resolution and want a small fixture
 ## Limitations of the gate run
 
 - The original pilot used an internal day-0 gate for evaluating a real resolving consumer. No such consumer was available locally, so the pilot recorded `REVISE` and `gate_passed: false` in `results/gate-summary.json`. Consumer display, removal arms, and timestamp defenses remain unmeasured.
-- Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). The bootstrap intervals are degenerate for the same reason.
+- Ten images, five per source. Zero failures in five images only bounds the failure rate below 45.07% (one-sided exact 95%). A bootstrap on five all-success images would give a degenerate [100%, 100%], so success rates use exact Clopper-Pearson intervals; the bootstrap is kept for PSNR and LPIPS only.
 - These are calibration-image gate diagnostics, not held-out inference.
 - The A-then-B versus A recovery difference (0 percentage points) is not an overwrite-versus-removal comparison.
 - One clean DIV2K image (881) decoded an ECC-valid payload that matches neither A nor B ("other" in the original log). No clean image matched a registered payload.
@@ -121,11 +135,11 @@ Run:
 .venv/bin/python summarize.py run/results.json
 ```
 
-For names like `my-photo-1.png`, the final numeric suffix is the image ID and the preceding text is the source. With no numeric suffix, the full stem is the source and the ID is empty. Each completed image atomically replaces the output JSON with the results so far. An interrupted run leaves its last complete checkpoint, which a new run replaces when it finishes its first image.
+`--limit N` processes only the first N images. For names like `my-photo-1.png`, the final numeric suffix is the image ID and the preceding text is the source. With no numeric suffix, the full stem is the source and the ID is empty. Each completed image atomically replaces the output JSON with the results so far. An interrupted run leaves its last complete checkpoint, which a new run replaces when it finishes its first image.
 
-`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. New runs distinguish confirmed absence from execution and output errors. Integrity checks (schema, classification, key and ID, reader evidence, PSNR/LPIPS fields absent, null or finite) always run; `verify.py` reports exact A and exact B counts and only fails on missing recovery for the historical gate or with `--require-exact`. PSNR is stored as `null` for identical images. LPIPS is required: `demo.py` exits if `lpips` is missing, and `verify.py` rejects a null LPIPS on a watermarked stage.
+`python verify.py` checks the recorded gate and needs no models. Pass a results file to check its payloads, ECC flags, and reader outcomes. With `--c2patool`, `demo.py` records the reader's `--version` output per stage, and `verify.py` accepts a fresh run's `absent` result only from `c2patool 0.27.22`. New runs distinguish confirmed absence from execution and output errors. Integrity checks (schema, classification, key and ID, reader evidence, PSNR/LPIPS fields absent, null or finite) always run; `verify.py` reports exact A and exact B counts and only fails on missing recovery for the historical gate or with `--require-exact`. PSNR is stored as `null` for identical images. LPIPS is required: `demo.py` exits if `lpips` is missing, and `verify.py` rejects a null LPIPS on a watermarked stage.
 
-Before constructing the model, `demo.py` downloads or replaces any pinned Q-model file in the package's `models/` directory that does not match its SHA-256 pin, so no unverified TrustMark checkpoint is unpickled (the torchvision AlexNet weights that LPIPS downloads are not hash-pinned; torch 2.14 loads them with `weights_only=True`); it re-hashes them again after loading. `verify.py results/wide-results.json` also requires the image keys to equal those in `results/wide-inputs.json`; `summarize.py` reports rows with null PSNR/LPIPS and excludes them from that metric. `test_real_trustmark.py` checks this against the real `trustmark==0.9.2`; it is skipped locally and runs in the `real-trustmark` CI job (weekly, manual, push and pull requests). The `models/` location is confirmed by [that job's run 51438949930](https://github.com/euisuh/trustmark-soft-binding-demo/actions/runs/51438949930). It also re-runs the A-then-B overwrite on a synthetic 256×256 image with the real model and runs the whole suite, including the PSNR test. The historical gate recorded exit codes and manifest fields only.
+Before constructing the model, `demo.py` downloads or replaces any pinned Q-model file in the package's `models/` directory that does not match its SHA-256 pin, so no unverified TrustMark checkpoint is unpickled (the torchvision AlexNet weights that LPIPS downloads are not hash-pinned; torch 2.14 loads them with `weights_only=True`); it re-hashes them again after loading. `verify.py results/wide-results.json` also requires the image keys to equal those in `results/wide-inputs.json`; `summarize.py` reports rows with null PSNR/LPIPS and excludes them from that metric. `test_real_trustmark.py` checks this against the real `trustmark==0.9.2`; it is skipped locally and runs in the `real-trustmark` CI job (weekly, manual and pull requests). The `models/` location is confirmed by [that job's run 51438949930](https://github.com/euisuh/trustmark-soft-binding-demo/actions/runs/51438949930). It also re-runs the A-then-B overwrite on a synthetic 256×256 image with the real model and runs the whole suite, including the PSNR test. The historical gate recorded exit codes and manifest fields only.
 
 ## C2PA reader controls
 
@@ -133,7 +147,7 @@ Use the official [c2patool release samples](https://github.com/contentauth/c2pa-
 
 ```sh
 python inspect_manifest.py --reader /path/to/c2patool \
-  --signed sample/C.jpg --unsigned sample/image.jpg
+  --signed sample/C.jpg --unsigned sample/image.jpg > results/reader-controls.json
 ```
 
 Repeat `--reader` to compare c2patool executables. Use `--format markdown` for a table of versions and control outcomes. The default JSON includes diagnostics and signer validation fields. Both formats exit nonzero when any control fails. Other versions that phrase absence differently report `error`. The controls measure embedded manifest discovery.
@@ -150,6 +164,8 @@ Both versions used the same 0.27.22 samples on macOS arm64. `python verify.py` c
 - `demo.py`: embed A then B, decode from saved PNGs, run c2patool on the image alone.
 - `prepare.py`: fetch the gate images (DiffusionDB automatic, DIV2K from your own copy).
 - `summarize.py`, `verify.py`: tables, bootstrap estimates and result validation.
+- `resolver.py`: toy manifest store keyed by decoded ID (see Toy resolver).
+- `test_demo.py`, `test_real_trustmark.py`: unit tests with stubbed TrustMark, and a model-pinning test against the real package (skipped without it).
 - `inspect_manifest.py`: signed and unsigned C2PA reader controls.
 - `results/`: recorded day-0 output (`gate-results.json`, `gate-summary.json`, `gate-inputs.json`, `gate-run.json`, `environment.json`, `model-hashes.json`, `c2patool-hashes.json`) and the widened run (`wide-results.json`, `wide-inputs.json`, `wide-summary.txt`).
 
@@ -159,13 +175,8 @@ MIT (`LICENSE`). TrustMark, DiffusionDB, DIV2K and c2patool keep their own licen
 
 ## CI
 
-GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and the recorded result and summary checks on Python 3.11–3.13. CI compares regenerated output with `results/gate-summary.txt` and `results/wide-summary.txt`. The demo integration test uses Pillow to round-trip PNGs and stubs TrustMark, torch, and the c2patool subprocess.
+GitHub Actions runs `ruff check --select E9,F63,F7,F82 .`, `python -m unittest -v`, and the recorded result and summary checks on Python 3.11–3.13. CI compares regenerated output with `results/gate-summary.txt` and `results/wide-summary.txt`, and a unit test checks that the README quality table matches `results/wide-summary.txt`. The `real-trustmark` job downloads checkpoints, so it runs on pull requests, the weekly schedule and manual dispatch (not plain pushes), with a 30-minute timeout. The demo integration test uses Pillow to round-trip PNGs and stubs TrustMark, torch, and the c2patool subprocess.
 
 ## Citing
 
 Use [CITATION.cff](CITATION.cff) for repository citation metadata. Cite the exact revision you ran. The original gate and widened-run artifacts are available at a fixed revision. [Archived results at 8ec1032](https://github.com/euisuh/trustmark-soft-binding-demo/tree/8ec1032b1b5ac243c1c23a2fd38ba20c27491e9c/results)
-
-
-## Toy resolver
-
-`resolver.py` is a minimal manifest store keyed by decoded TrustMark ID (not the C2PA Soft Binding Resolution API). `test_demo.py` shows the overwrite forgery at the lookup level: after B overwrites A, the image resolves to whichever manifest is registered under B, and `resolve_all` returns every candidate, earliest first, so a consumer can see conflicts. It does not use the real model and measures nothing about detection.

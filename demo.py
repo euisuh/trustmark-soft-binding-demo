@@ -12,8 +12,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+import inspect_manifest
 from inspect_manifest import probe
 from prepare import fetch
+from resolver import dhash
 
 SEED = 20261002
 SCHEMA_CAPACITIES = {0: 40, 1: 61, 2: 68, 3: 75}
@@ -47,16 +49,21 @@ def load_trustmark():
             pin = pins.get(path.name)
             if pin is None:
                 raise SystemExit(f'unpinned TrustMark model file: {path.name}')
-            fetch(pin['url'], path, pin['sha256'])
+            fetch(pin['url'], path, pin['sha256'], pin.get('bytes'))
 
     # Checkpoints are pickles: verify (download or replace) the files before the library loads them,
     # without relying on it calling the hook for files already on disk.
     package = getattr(sys.modules['trustmark'], '__file__', None)  # test stubs have no file
     model_dir = Path(package).parent / 'models' if package else None
     if model_dir:
-        for name, pin in pins.items():
-            if '_rm_' not in name:
-                fetch(pin['url'], model_dir / name, pin['sha256'])
+        try:
+            for name, pin in pins.items():
+                if '_rm_' not in name:
+                    fetch(pin['url'], model_dir / name, pin['sha256'], pin.get('bytes'))
+        except PermissionError as exc:
+            raise SystemExit(f'model dir not writable: {model_dir} ({exc})') from None
+        except OSError as exc:  # URLError and TimeoutError are OSErrors: report the download, not the directory
+            raise SystemExit(f'model download failed: {exc}') from None
     tm = PinnedTrustMark(device='cpu', model_type='Q', encoding_type=TrustMark.Encoding.BCH_5,
                          verbose=False, loadRemover=False)
     if model_dir:  # second layer: the files the library actually used still match
@@ -112,7 +119,7 @@ def payload_bits(key, role, capacity):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--images', type=Path, default=Path('images'))
     ap.add_argument('--c2patool', default=None, help='path to c2patool 0.27.22 (optional)')
     ap.add_argument('--out', type=Path, default=Path('run/results.json'))
@@ -132,6 +139,9 @@ def main():
         raise SystemExit(f'unexpected TrustMark schema capacity {capacity}, expected {SCHEMA_CAPACITIES[1]}')
     lp = lpips_fn()
 
+    reader_version = None
+    if args.c2patool:
+        reader_version = inspect_manifest.run_reader(args.c2patool, '--version').stdout.strip()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     results = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -152,10 +162,12 @@ def main():
                 check = probe(args.c2patool, f) if args.c2patool else {'status': 'skipped'}
                 stages[stage] = {'payload': payload, 'ecc_valid': bool(valid), 'schema': int(schema),
                                  'classification': classify(payload, valid, expected),
+                                 'dhash': f'{dhash(saved):016x}',
                                  'png_sha256': hashlib.sha256(f.read_bytes()).hexdigest(),
                                  'c2patool_returncode': check.get('returncode'),
                                  'c2patool_active_manifest': check.get('active_manifest'),
-                                 'c2patool_status': check['status']}
+                                 'c2patool_status': check['status'],
+                                 'c2patool_version': reader_version}
                 if check['status'] == 'error':
                     stages[stage]['c2patool_diagnostic'] = check
                 if stage != 'clean':

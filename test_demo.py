@@ -54,9 +54,10 @@ class DemoTests(unittest.TestCase):
             modules = {'torch': SimpleNamespace(set_num_threads=lambda _: None),
                        'trustmark': SimpleNamespace(TrustMark=StubTrustMark)}
             absent = subprocess.CompletedProcess([], 1, '', 'Error: No claim found')
+            version = subprocess.CompletedProcess([], 0, 'c2patool 0.27.22\n', '')
             with patch.dict('sys.modules', modules), patch('sys.argv', args), patch('sys.stdout', io.StringIO()), \
                     patch.object(demo, 'lpips_fn', return_value=lambda a, b: 0.01), patch.object(demo, 'psnr', return_value=40), \
-                    patch.object(inspect_manifest, 'run_reader', return_value=absent):
+                    patch.object(inspect_manifest, 'run_reader', side_effect=lambda b, *a: version if '--version' in a else absent):
                 demo.main()
                 self.assertEqual(verify.verify(out), (2, 0, 2))
                 self.assertEqual([(r['source'], r['id']) for r in verify.load(out)],
@@ -167,6 +168,78 @@ class DemoTests(unittest.TestCase):
         r.register(b, 'manifest-late', 3)
         self.assertEqual(r.resolve_all(b), ['manifest-B', 'manifest-late'])  # conflict visible, earliest first
 
+    def test_resolve_checked_detects_overwrite(self):
+        """A registered with the clean image, attacker registers B with the A-then-B image: querying B flags A."""
+        import random
+        from PIL import Image
+        from resolver import Resolver, dhash
+        rng = random.Random(1)
+        clean = Image.effect_noise((64, 64), 40).resize((256, 256))
+        marked = clean.point(lambda v: min(255, max(0, v + rng.choice((-2, 0, 2)))))  # small pixel change, like a watermark
+        other = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        a, b = '1' * 61, '0' * 61
+        r.register(a, 'manifest-A', 1, dhash(clean))
+        r.register(b, 'manifest-B', 2, dhash(marked))
+        r.register('c' * 61, 'manifest-C', 3, dhash(other))
+        manifest, own_at, conflicts = r.resolve_checked(b, dhash(marked))
+        self.assertEqual(manifest, 'manifest-B')  # forged binding still resolves ...
+        self.assertEqual((own_at, conflicts), (2, [(1, 'manifest-A')]))  # ... but the earlier look-alike is surfaced
+        self.assertEqual(r.resolve_all(b), ['manifest-B'])  # resolve_all alone sees no conflict
+        self.assertEqual(r.resolve_checked('c' * 61, dhash(other))[2], [])  # unrelated image: no false conflict
+        self.assertEqual(r.resolve_checked('missing', dhash(other))[:2], (None, None))
+
+    def test_resolve_checked_reports_attacker_registered_first(self):
+        """Look-alikes are unfiltered: the caller sees the timestamps and decides who is the owner."""
+        from PIL import Image
+        from resolver import Resolver, dhash
+        img = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        r.register('0' * 61, 'attacker', 1, dhash(img))
+        r.register('1' * 61, 'owner', 5, dhash(img))
+        _, own_at, conflicts = r.resolve_checked('1' * 61, dhash(img))
+        self.assertEqual((own_at, conflicts), (5, [(1, 'attacker')]))  # conflict predates the queried registration
+
+    def test_resolver_computes_fingerprint_from_image_and_survives_equal_timestamps(self):
+        from PIL import Image
+        from resolver import Resolver
+        img = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        r.register('0' * 61, {'who': 'x'}, 1, image=img)  # dict manifests are not orderable
+        r.register('2' * 61, {'who': 'y'}, 1, image=img)
+        r.register('1' * 61, 'owner', 5, image=img)
+        _, _, conflicts = r.resolve_checked('1' * 61, image=img)
+        self.assertEqual([at for at, _ in conflicts], [1, 1])
+
+    def test_resolve_checked_evaded_by_horizontal_flip(self):
+        """Known limit: dhash has no flip invariance, so a mirrored re-embed is not flagged."""
+        from PIL import Image, ImageOps
+        from resolver import Resolver, dhash
+        clean = Image.effect_noise((64, 64), 40).resize((256, 256))
+        r = Resolver()
+        r.register('1' * 61, 'manifest-A', 1, dhash(clean))
+        flipped = ImageOps.mirror(clean)
+        r.register('0' * 61, 'manifest-B', 2, dhash(flipped))
+        self.assertEqual(r.resolve_checked('0' * 61, dhash(flipped))[2], [])
+
+    def test_offline_model_download_is_not_reported_as_unwritable(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / '__init__.py'
+            modules = {'trustmark': SimpleNamespace(TrustMark=StubTrustMark, __file__=str(pkg))}
+            with patch.dict('sys.modules', modules), \
+                    patch.object(demo, 'fetch', side_effect=urllib.error.URLError('offline')):
+                with self.assertRaisesRegex(SystemExit, 'model download failed: .*offline'):
+                    demo.load_trustmark()
+
+    def test_unwritable_model_dir_exits_clearly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / '__init__.py'
+            modules = {'trustmark': SimpleNamespace(TrustMark=StubTrustMark, __file__=str(pkg))}
+            with patch.dict('sys.modules', modules), patch.object(demo, 'fetch', side_effect=PermissionError('denied')):
+                with self.assertRaisesRegex(SystemExit, 'model dir not writable: .*models'):
+                    demo.load_trustmark()
+
     def test_psnr_is_none_for_identical_images(self):
         try:
             import numpy  # noqa: F401
@@ -176,6 +249,115 @@ class DemoTests(unittest.TestCase):
 
 
 class VerificationTests(unittest.TestCase):
+    def run_demo_with_probe(self, check):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            images = Path(tmp) / 'images'
+            images.mkdir()
+            Image.new('RGB', (61, 1)).save(images / 'photo.png')
+            out = Path(tmp) / 'results.json'
+            args = ['demo.py', '--images', str(images), '--out', str(out), '--c2patool', 'reader']
+            modules = {'torch': SimpleNamespace(set_num_threads=lambda _: None),
+                       'trustmark': SimpleNamespace(TrustMark=StubTrustMark)}
+            with patch.dict('sys.modules', modules), patch('sys.argv', args), patch('sys.stdout', io.StringIO()), \
+                    patch.object(demo, 'lpips_fn', return_value=lambda a, b: 0.01), patch.object(demo, 'psnr', return_value=40), \
+                    patch.object(demo, 'probe', return_value=check), \
+                    patch.object(inspect_manifest, 'run_reader',
+                                 return_value=subprocess.CompletedProcess([], 0, 'c2patool 0.27.22\n', '')):
+                demo.main()
+            return verify.load(out), self.write_rows(tmp, verify.load(out))
+
+    def test_c2patool_present_is_rejected(self):
+        present = {'status': 'present', 'returncode': 0, 'active_manifest': 'urn:c2pa:x'}
+        rows, _ = self.run_demo_with_probe(present)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, 'c2patool returned an active manifest'):
+                verify.verify(self.write_rows(tmp, rows))
+
+    def test_c2patool_error_is_stored_and_rejected(self):
+        error = {'status': 'error', 'returncode': 2, 'diagnostic': 'boom'}
+        rows, _ = self.run_demo_with_probe(error)
+        self.assertEqual(rows[0]['stages']['A']['c2patool_diagnostic'], error)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, 'c2patool did not establish manifest absence'):
+                verify.verify(self.write_rows(tmp, rows))
+
+    def test_require_exact_needs_path(self):
+        with patch('sys.argv', ['verify.py', '--require-exact']):
+            with self.assertRaisesRegex(SystemExit, 'needs a results path'):
+                verify.main()
+
+    def test_recorded_decodes_resolve_to_attacker_manifest(self):
+        rows = verify.load(verify.ROOT / 'results/wide-results.json')
+        verify.verify_lookup(rows)
+        bad = copy.deepcopy(rows[:1])
+        bad[0]['stages']['A_then_B']['payload'] = bad[0]['stages']['A']['payload']
+        with self.assertRaisesRegex(SystemExit, 'do not resolve A then B'):
+            verify.verify_lookup(bad)
+
+    def dhash_rows(self, a_to_b=2, other_dist=30):
+        """Two fake rows: A and A-then-B fingerprints differ by a_to_b bits; the two images differ by other_dist."""
+        rows = copy.deepcopy(verify.load(verify.ROOT / 'results/wide-results.json')[:2])
+        base = [0, (1 << other_dist) - 1]
+        for row, b in zip(rows, base):
+            for name, bits in (('clean', b), ('A', b), ('A_then_B', b ^ ((1 << a_to_b) - 1))):
+                row['stages'][name]['dhash'] = f'{bits:016x}'
+        return rows
+
+    def test_dhash_lookup_and_summary(self):
+        rows = self.dhash_rows()
+        verify.verify_lookup(rows)
+        output = io.StringIO()
+        with patch('sys.stdout', output):
+            summarize.fingerprints(rows)
+        self.assertIn('overwrite detected 2/2', output.getvalue())
+        self.assertIn('false conflicts 0/2', output.getvalue())
+
+    def test_dhash_lookup_fails_when_overwrite_not_detected(self):
+        with self.assertRaisesRegex(SystemExit, 'resolve_checked missed'):
+            verify.verify_lookup(self.dhash_rows(a_to_b=20))
+
+    def test_summary_omits_fingerprints_without_dhash(self):
+        output = io.StringIO()
+        with patch('sys.stdout', output):
+            summarize.fingerprints(verify.load(verify.ROOT / 'results/wide-results.json'))
+        self.assertEqual(output.getvalue(), '')
+
+    def test_dhash_must_be_hex(self):
+        rows = self.dhash_rows()
+        rows[0]['stages']['A']['dhash'] = 'xyz'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'r.json'
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'dhash must be 16'):
+                verify.verify(path)
+
+    def test_every_path_is_checked_and_unknown_flags_rejected(self):
+        wide = str(verify.ROOT / 'results/wide-results.json')
+        with patch('sys.argv', ['verify.py', wide, '/nonexistent.json']), patch('sys.stdout', io.StringIO()):
+            with self.assertRaises(OSError):  # __main__ turns this into exit 'invalid results: ...'
+                verify.main()
+        with patch('sys.argv', ['verify.py', '--bogus']), patch('sys.stderr', io.StringIO()):
+            with self.assertRaises(SystemExit):
+                verify.main()
+
+    def test_readme_quality_table_matches_recorded_summary(self):
+        import re
+        summary = (verify.ROOT / 'results/wide-summary.txt').read_text()
+        readme = (verify.ROOT / 'README.md').read_text()
+        names = {'psnr_db_vs_clean': ('PSNR (dB)', 2), 'lpips_alex_vs_clean': ('LPIPS', 4)}
+        stages = {'A': 'After A', 'A_then_B': 'After A then B'}
+        pattern = re.compile(r'^(A|A_then_B) (\w+): mean ([\d.]+), SD ([\d.]+), median ([\d.]+), min ([\d.]+), '
+                             r'max ([\d.]+), bootstrap 95% CI of mean \[([\d.]+), ([\d.]+)\]', re.M)
+        found = pattern.findall(summary)
+        self.assertEqual(len(found), 4)
+        for stage, metric, *nums in found:
+            label, digits = names[metric]
+            m, sd, med, lo, hi, ci_lo, ci_hi = (f'{float(x):.{digits}f}' for x in nums)
+            row = f'| {stages[stage]} | {label} | {m} | {sd} | {med} | {lo} | {hi} | [{ci_lo}, {ci_hi}] |'
+            self.assertIn(row, readme)
+
     def write_rows(self, tmp, rows):
         path = Path(tmp) / 'results.json'
         path.write_text(json.dumps(rows))
@@ -252,12 +434,27 @@ class VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'results.json'
             for name in ('A', 'A_then_B'):
-                stages[name].update(c2patool_returncode=1, c2patool_status='absent')
+                stages[name].update(c2patool_returncode=1, c2patool_status='absent',
+                                    c2patool_version='c2patool 0.27.22')
             path.write_text(json.dumps(rows))
             self.assertEqual(verify.verify(path), (1, 1, 0))
+            stages['A'].update(c2patool_version='c2patool 0.29.1')
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'pinned c2patool'):
+                verify.verify(path)
+            stages['A'].update(c2patool_version='c2patool 0.27.22')
             stages['A_then_B'].pop('c2patool_status')
             path.write_text(json.dumps(rows))
             with self.assertRaisesRegex(SystemExit, 'did not establish manifest absence'):
+                verify.verify(path)
+
+    def test_dhash_must_be_on_both_watermarked_stages_of_a_row(self):
+        rows = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
+        rows[0]['stages']['A']['dhash'] = '0' * 16
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'results.json'
+            path.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(SystemExit, 'dhash present on only one'):
                 verify.verify(path)
 
     def test_rejects_invalid_results(self):
@@ -289,6 +486,13 @@ class VerificationTests(unittest.TestCase):
                                    ('11', True, 'other'), ('01', False, 'missing')]:
             self.assertEqual(classify(bits, valid, expected), label)
         self.assertEqual(bootstrap([1] * 5), (1, 1, 1))
+        lo, hi = summarize.clopper_pearson(5, 5)
+        self.assertAlmostEqual(lo, 0.025 ** 0.2, places=6)
+        self.assertEqual(hi, 1.0)
+        self.assertEqual(summarize.clopper_pearson(0, 5)[0], 0.0)
+        lo, hi = summarize.clopper_pearson(3, 10)  # known value 0.0667-0.6525
+        self.assertAlmostEqual(lo, 0.0667, places=3)
+        self.assertAlmostEqual(hi, 0.6525, places=3)
 
     def test_rejects_bad_identity_and_ecc_payload_length(self):
         good = verify.load(verify.ROOT / 'results/wide-results.json')[:1]
@@ -377,6 +581,15 @@ class ReaderTests(unittest.TestCase):
 
 
 class PreparationTests(unittest.TestCase):
+    def test_oversized_download_is_aborted(self):
+        data = b'x' * 100
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'shard'
+            with patch.object(prepare.urllib.request, 'urlopen', return_value=io.BytesIO(data)):
+                with self.assertRaisesRegex(SystemExit, 'size limit'):
+                    prepare.fetch('url', path, hashlib.sha256(data).hexdigest(), max_bytes=10)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
     def test_replaces_corrupt_cache_and_reuses_valid_cache(self):
         contents = b'shard'
         digest = hashlib.sha256(contents).hexdigest()

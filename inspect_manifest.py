@@ -18,7 +18,8 @@ def probe(binary, path):
         return {'status': 'error', 'returncode': -1, 'diagnostic': str(exc)}
 
     result = {'returncode': run.returncode}
-    # c2patool 0.27.22 emits this exact stderr for an unsigned file. Other failures stay errors.
+    # c2patool 0.27.22 and 0.29.1 emit this exact stderr for an unsigned file (checked, see README).
+    # Any other phrasing, including from newer versions, stays an error rather than a guess at absence.
     if run.returncode == 1 and not run.stdout.strip() and run.stderr.strip() == 'Error: No claim found':
         return {**result, 'status': 'absent'}
     if run.returncode == 0:
